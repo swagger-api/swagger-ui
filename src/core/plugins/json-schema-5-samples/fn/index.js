@@ -41,6 +41,15 @@ const primitives = {
   "boolean": (schema) => typeof schema.default === "boolean" ? schema.default : true
 }
 
+// OAS 3.1-style `type: ["string", "null"]` in OAS 2.0/3.0: fall back to the first non-null type.
+// Returns a copy; never mutates the given schema.
+const normalizeTypeArray = (schema) => {
+  if(schema && Array.isArray(schema.type)) {
+    return { ...schema, type: schema.type.find(t => t !== "null") ?? schema.type[0] }
+  }
+  return schema
+}
+
 const primitive = (schema) => {
   schema = objectify(schema)
   let { type, format } = schema
@@ -143,10 +152,6 @@ export const mergeJsonSchema = (target, source, config = {}) => {
 export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = undefined, respectXML = false) => {
   if(schema && isFunc(schema.toJS))
     schema = schema.toJS()
-  // OAS 3.1-style `type: ["string", "null"]` in OAS 2.0/3.0: fall back to first non-null type
-  if(schema && Array.isArray(schema.type)) {
-    schema = { ...schema, type: schema.type.find(t => t !== "null") ?? schema.type[0] }
-  }
   let usePlainValue = exampleOverride !== undefined || schema && schema.example !== undefined || schema && schema.default !== undefined
   // first check if there is the need of combining this schema with others required by allOf
   const hasOneOf = !usePlainValue && schema && schema.oneOf && schema.oneOf.length > 0
@@ -193,6 +198,8 @@ export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = und
       }
     }
   }
+  // runs after oneOf/anyOf merging, which can introduce a type array
+  schema = normalizeTypeArray(schema)
   const _attr = {}
   let { xml, type, example, properties, additionalProperties, items } = schema || {}
   let { includeReadOnly, includeWriteOnly } = config
@@ -331,7 +338,7 @@ export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = und
           } else if(enumAttrVal !== undefined) {
             _attr[props[propName].xml.name || propName] = enumAttrVal
           } else {
-            _attr[props[propName].xml.name || propName] = primitive(props[propName])
+            _attr[props[propName].xml.name || propName] = primitive(normalizeTypeArray(props[propName]))
           }
 
           return

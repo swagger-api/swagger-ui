@@ -39,6 +39,37 @@ describe("sampleFromSchema", () => {
     })
   })
 
+  it("falls back on type arrays introduced by oneOf", () => {
+    expect(
+      sampleFromSchema({ oneOf: [{ type: ["string", "null"] }] })
+    ).toEqual("string")
+  })
+
+  it("falls back on type arrays introduced by anyOf", () => {
+    expect(
+      sampleFromSchema({ anyOf: [{ type: ["null", "integer"] }] })
+    ).toEqual(0)
+  })
+
+  it("falls back on type arrays in nested oneOf/anyOf properties", () => {
+    const definition = {
+      type: "object",
+      properties: {
+        a: { oneOf: [{ type: ["string", "null"] }] },
+        b: { anyOf: [{ type: ["null", "boolean"] }] },
+      },
+    }
+
+    expect(sampleFromSchema(definition)).toEqual({ a: "string", b: true })
+  })
+
+  it("does not mutate the original schema when falling back on a type array", () => {
+    const definition = { type: ["string", "null"] }
+
+    expect(sampleFromSchema(definition)).toEqual("string")
+    expect(definition.type).toEqual(["string", "null"])
+  })
+
   it("handles Immutable.js objects for nested schemas", function () {
     let definition = fromJS({
       "type": "object",
@@ -2086,6 +2117,52 @@ describe("createXMLExample", function () {
           dog: {
             type: "string"
           }
+        },
+        xml: {
+          name: "animals"
+        }
+      }
+
+      expect(sut(definition)).toEqual(expected)
+    })
+
+    it("falls back on type arrays for properties rendered as attributes", function () {
+      let expected = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<animals id=\"0\" name=\"string\">\n\t<dog>string</dog>\n</animals>"
+      let definition = {
+        type: "object",
+        properties: {
+          id: {
+            type: ["integer", "null"],
+            xml: {
+              attribute: true
+            }
+          },
+          name: {
+            type: ["null", "string"],
+            xml: {
+              attribute: true
+            }
+          },
+          dog: {
+            type: ["string", "null"]
+          }
+        },
+        xml: {
+          name: "animals"
+        }
+      }
+
+      expect(sut(definition)).toEqual(expected)
+    })
+
+    it("keeps example, default and enum precedence for attributes with type arrays", function () {
+      let expected = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<animals a=\"ex\" b=\"def\" c=\"one\">\n</animals>"
+      let definition = {
+        type: "object",
+        properties: {
+          a: { type: ["string", "null"], example: "ex", xml: { attribute: true } },
+          b: { type: ["string", "null"], default: "def", xml: { attribute: true } },
+          c: { type: ["string", "null"], enum: ["one", "two"], xml: { attribute: true } },
         },
         xml: {
           name: "animals"
