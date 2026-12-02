@@ -24,6 +24,21 @@ describe("sampleFromSchema", () => {
     Date = oriDate
   })
 
+  it("should fall back to first non-null type for OAS 3.1-style type arrays", () => {
+    const definition = {
+      type: "object",
+      properties: {
+        nullableName: { type: ["string", "null"] },
+        nullFirst: { type: ["null", "integer"] },
+      },
+    }
+
+    expect(sampleFromSchema(definition)).toEqual({
+      nullableName: "string",
+      nullFirst: 0,
+    })
+  })
+
   it("handles Immutable.js objects for nested schemas", function () {
     let definition = fromJS({
       "type": "object",

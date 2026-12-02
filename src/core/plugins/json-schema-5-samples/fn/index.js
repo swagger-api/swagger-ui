@@ -143,6 +143,10 @@ export const mergeJsonSchema = (target, source, config = {}) => {
 export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = undefined, respectXML = false) => {
   if(schema && isFunc(schema.toJS))
     schema = schema.toJS()
+  // OAS 3.1-style `type: ["string", "null"]` in OAS 2.0/3.0: fall back to first non-null type
+  if(schema && Array.isArray(schema.type)) {
+    schema = { ...schema, type: schema.type.find(t => t !== "null") ?? schema.type[0] }
+  }
   let usePlainValue = exampleOverride !== undefined || schema && schema.example !== undefined || schema && schema.default !== undefined
   // first check if there is the need of combining this schema with others required by allOf
   const hasOneOf = !usePlainValue && schema && schema.oneOf && schema.oneOf.length > 0
