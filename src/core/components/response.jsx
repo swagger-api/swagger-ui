@@ -189,12 +189,18 @@ export default class Response extends React.Component {
       }
     }
 
-    const sampleResponse = getSampleSchema(
-      sampleSchema,
-      activeContentType,
-      sampleGenConfig,
-      shouldOverrideSchemaExample ? mediaTypeExample : undefined
-    )
+    // OAS3: a response with neither a schema nor an example has no body to sample.
+    // The JSON Schema 2020-12 sampler would otherwise turn the missing schema into "string".
+    const hasSampleSource =
+      !isOAS3 || sampleSchema !== undefined || shouldOverrideSchemaExample
+    const sampleResponse = hasSampleSource
+      ? getSampleSchema(
+          sampleSchema,
+          activeContentType,
+          sampleGenConfig,
+          shouldOverrideSchemaExample ? mediaTypeExample : undefined
+        )
+      : null
 
     const example = getExampleComponent( sampleResponse, HighlightCode )
 
