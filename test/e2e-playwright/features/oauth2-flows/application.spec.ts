@@ -32,15 +32,15 @@ test.describe("OAuth2 Application flow", () => {
     await expect(page.locator(":focus")).toHaveId("oauth_username")
   })
 
-  test("should have specific OAuth2 description for authorization button", async ({
+  test("should name the OAuth2 authorization button by its visible text", async ({
     page,
   }) => {
     await page.goto("/?url=http://localhost:3231/swagger.yaml")
     await page.locator(".btn.authorize").click()
-    // three flows render this button; Cypress's `have.attr` checked the first
+    // three flows render this button; check the first
     await expect(
       page.locator(".auth-btn-wrapper > .authorize").first()
-    ).toHaveAttribute("aria-label", "Apply given OAuth2 credentials")
+    ).toHaveAccessibleName("Authorize")
   })
 
   test("should make an application flow Authorization header request", async ({
@@ -63,6 +63,9 @@ test.describe("OAuth2 Application flow", () => {
     await applicationFlow
       .locator("button.btn.modal-btn.auth.authorize.button")
       .click()
+    await expect(
+      applicationFlow.locator(".auth-btn-wrapper > .authorize")
+    ).toHaveAccessibleName("Logout")
 
     await page.locator("button.close-modal").click()
 
