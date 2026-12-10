@@ -50,6 +50,9 @@ const result = configBuilder(
     externals: [
       {
         esprima: "esprima",
+        // sha.js (bundled) calls require("to-buffer") as a function: a module
+        // external resolves to the namespace object, so read its default export
+        "to-buffer": ["module to-buffer", "default"],
       },
       nodeExternals({
         allowlist: [
