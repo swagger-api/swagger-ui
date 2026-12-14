@@ -2,42 +2,33 @@
  * @prettier
  */
 import { test, expect } from "../support/fixtures"
-import type { Locator, Page } from "@playwright/test"
-
-const isOpen = /(^|\s)is-open(\s|$)/
-const collapsedBody = /(^|\s)json-schema-2020-12-body--collapsed(\s|$)/
-const topLevelSchemas =
-  ".json-schema-2020-12:not(.json-schema-2020-12--embedded)"
+import type { SchemaLocators } from "../support/fixtures"
+import type { Locator } from "@playwright/test"
 
 // Real scrolling of the virtualized list: set scrollTop on the scroll
 // container (as the Cypress spec did), which fires native scroll events.
-async function scrollModelsTo(page: Page, position: "bottom" | "top") {
-  await page.locator(".models-scroll").evaluate((el, pos) => {
+async function scrollTo(scrollContainer: Locator, position: "bottom" | "top") {
+  await scrollContainer.evaluate((el, pos) => {
     el.scrollTop = pos === "bottom" ? el.scrollHeight : 0
   }, position)
 }
 
 // Replaces `cy.contains(".json-schema-2020-12-accordion", name)`: first accordion containing the case-sensitive text.
-const accordion = (page: Page, name: string): Locator =>
-  page
-    .locator(".json-schema-2020-12-accordion")
+const accordion = (schemaUi: SchemaLocators, name: string): Locator =>
+  schemaUi
+    .accordion()
     .filter({ hasText: new RegExp(name) })
     .first()
-
-// Replaces `.closest(".json-schema-2020-12")` (nearest ancestor with that exact class token).
-const closestSchema = (el: Locator): Locator =>
-  el.locator(
-    "xpath=ancestor::*[contains(concat(' ', normalize-space(@class), ' '), ' json-schema-2020-12 ')][1]"
-  )
 
 test.describe("Models list virtualization", () => {
   test.describe("non-virtualized path — below threshold (OpenAPI 2.0)", () => {
     test("renders all model-container elements without a scroll wrapper", async ({
       page,
+      schemaUi,
     }) => {
       await page.goto("/?url=/documents/features/models.swagger.yaml")
-      await expect(page.locator(".models-scroll")).toHaveCount(0)
-      await expect(page.locator(".model-container")).toHaveCount(3)
+      await expect(schemaUi.modelsScroll()).toHaveCount(0)
+      await expect(schemaUi.modelContainer()).toHaveCount(3)
     })
   })
 
@@ -46,116 +37,120 @@ test.describe("Models list virtualization", () => {
 
     test("renders a scroll wrapper and mounts only a windowed subset", async ({
       page,
+      schemaUi,
     }) => {
       await page.goto(baseUrl)
-      await expect(page.locator(".models-scroll")).toBeAttached()
+      await expect(schemaUi.modelsScroll()).toBeAttached()
       await expect
-        .poll(() => page.locator(".model-container").count())
+        .poll(() => schemaUi.modelContainer().count())
         .toBeLessThan(240)
     })
 
-    test("section header collapse and expand still works", async ({ page }) => {
+    test("section header collapse and expand still works", async ({
+      page,
+      schemaUi,
+    }) => {
       await page.goto(baseUrl)
-      await expect(page.locator(".models")).toHaveClass(isOpen)
-      await page.locator(".models h4 .models-control").click()
-      await expect(page.locator(".models")).not.toHaveClass(isOpen)
-      await expect(page.locator(".models-scroll")).toHaveCount(0)
-      await page.locator(".models h4 .models-control").click()
-      await expect(page.locator(".models")).toHaveClass(isOpen)
-      await expect(page.locator(".models-scroll")).toBeAttached()
+      await schemaUi.expectModelsOpen(true)
+      await schemaUi.modelsControl().click()
+      await schemaUi.expectModelsOpen(false)
+      await expect(schemaUi.modelsScroll()).toHaveCount(0)
+      await schemaUi.modelsControl().click()
+      await schemaUi.expectModelsOpen(true)
+      await expect(schemaUi.modelsScroll()).toBeAttached()
     })
 
     test("scrolling renders new items and unmounts old ones", async ({
       page,
+      schemaUi,
     }) => {
       await page.goto(baseUrl)
-      await expect(page.locator(".models-scroll")).toBeAttached()
-      await expect(page.locator("#model-PerfModel001")).toBeAttached()
+      await expect(schemaUi.modelsScroll()).toBeAttached()
+      await expect(schemaUi.model("PerfModel001")).toBeAttached()
 
-      await scrollModelsTo(page, "bottom")
-      await expect(page.locator("#model-PerfModel001")).toHaveCount(0)
-      await expect(page.locator("#model-PerfModel240")).toBeAttached()
+      await scrollTo(schemaUi.modelsScroll(), "bottom")
+      await expect(schemaUi.model("PerfModel001")).toHaveCount(0)
+      await expect(schemaUi.model("PerfModel240")).toBeAttached()
       await expect
-        .poll(() => page.locator(".model-container").count())
+        .poll(() => schemaUi.modelContainer().count())
         .toBeLessThan(240)
     })
 
     test("expanded model state is preserved when scrolled out of view and back", async ({
       page,
+      schemaUi,
     }) => {
+      const model = schemaUi.model("PerfModel001")
       await page.goto(baseUrl)
       // expand first visible model
-      await expect(page.locator(".models-scroll")).toBeAttached()
+      await expect(schemaUi.modelsScroll()).toBeAttached()
       await expect(
-        page.locator("#model-PerfModel001 span.inner-object")
+        schemaUi.modelContent(model, "span.inner-object")
       ).toHaveCount(0)
-      await page.locator("#model-PerfModel001 .model-box-control").click()
+      await schemaUi.modelToggle(model, ".model-box-control").click()
       await expect(
-        page.locator("#model-PerfModel001 span.inner-object")
+        schemaUi.modelContent(model, "span.inner-object")
       ).toBeAttached()
 
-      await scrollModelsTo(page, "bottom")
+      await scrollTo(schemaUi.modelsScroll(), "bottom")
       // replaces cy.wait(200): wait until the first model is actually unmounted
-      await expect(page.locator("#model-PerfModel001")).toHaveCount(0)
-      await scrollModelsTo(page, "top")
-      await expect(page.locator("#model-PerfModel001")).toBeAttached()
+      await expect(model).toHaveCount(0)
+      await scrollTo(schemaUi.modelsScroll(), "top")
+      await expect(model).toBeAttached()
 
       await expect(
-        page.locator("#model-PerfModel001 span.inner-object")
+        schemaUi.modelContent(model, "span.inner-object")
       ).toBeAttached()
     })
 
     test("expanded nested property state is preserved when scrolled out of view and back", async ({
       page,
+      schemaUi,
     }) => {
+      const model = schemaUi.model("PerfModel001")
+      const innerObject = schemaUi.modelContent(model, "span.inner-object")
+      const expandedProperty = schemaUi.modelContent(innerObject, ".prop-type")
       await page.goto(baseUrl)
-      await page
-        .locator("#model-PerfModel001 .model-box-control")
+      await schemaUi.modelToggle(model, ".model-box-control").first().click()
+      await expect(innerObject).toBeAttached()
+      await expect(expandedProperty).toHaveCount(0)
+      await schemaUi
+        .nestedModelToggle(innerObject, ".model-box-control")
         .first()
         .click()
-      await expect(
-        page.locator("#model-PerfModel001 span.inner-object")
-      ).toBeAttached()
-      await expect(
-        page.locator("#model-PerfModel001 span.inner-object .prop-type")
-      ).toHaveCount(0)
-      await page
-        .locator("#model-PerfModel001 span.inner-object .model-box-control")
-        .first()
-        .click()
-      await expect(
-        page.locator("#model-PerfModel001 span.inner-object .prop-type")
-      ).toBeAttached()
+      await expect(expandedProperty).toBeAttached()
 
-      await scrollModelsTo(page, "bottom")
+      await scrollTo(schemaUi.modelsScroll(), "bottom")
       // replaces cy.wait(200): wait until the first model is actually unmounted
-      await expect(page.locator("#model-PerfModel001")).toHaveCount(0)
-      await scrollModelsTo(page, "top")
-      await expect(page.locator("#model-PerfModel001")).toBeAttached()
+      await expect(model).toHaveCount(0)
+      await scrollTo(schemaUi.modelsScroll(), "top")
+      await expect(model).toBeAttached()
 
-      await expect(
-        page.locator("#model-PerfModel001 span.inner-object .prop-type")
-      ).toBeAttached()
+      await expect(expandedProperty).toBeAttached()
     })
   })
 
   test.describe("virtualized path — above threshold (OpenAPI 3.0)", () => {
     test("renders a scroll wrapper and mounts only a windowed subset", async ({
       page,
+      schemaUi,
     }) => {
       await page.goto("/?url=/documents/perf/many-schemas.openapi.yaml")
-      await expect(page.locator(".models-scroll")).toBeAttached()
+      await expect(schemaUi.modelsScroll()).toBeAttached()
       await expect
-        .poll(() => page.locator(".model-container").count())
+        .poll(() => schemaUi.modelContainer().count())
         .toBeLessThan(240)
     })
   })
 
   test.describe("non-virtualized path — below threshold (OpenAPI 3.1)", () => {
-    test("renders all schemas without a scroll wrapper", async ({ page }) => {
+    test("renders all schemas without a scroll wrapper", async ({
+      page,
+      schemaUi,
+    }) => {
       await page.goto("/?url=/documents/features/oas31-schema-expansion.yaml")
-      await expect(page.locator(".models-scroll")).toHaveCount(0)
-      await expect(page.locator(topLevelSchemas)).toHaveCount(1)
+      await expect(schemaUi.modelsScroll()).toHaveCount(0)
+      await expect(schemaUi.topLevelSchema()).toHaveCount(1)
     })
   })
 
@@ -164,105 +159,100 @@ test.describe("Models list virtualization", () => {
 
     test("renders a scroll wrapper and mounts only a windowed subset", async ({
       page,
+      schemaUi,
     }) => {
       await page.goto(baseUrl)
-      await expect(page.locator(".models-scroll")).toBeAttached()
+      await expect(schemaUi.modelsScroll()).toBeAttached()
       await expect
-        .poll(() => page.locator(topLevelSchemas).count())
+        .poll(() => schemaUi.topLevelSchema().count())
         .toBeLessThan(240)
     })
 
-    test("section header collapse and expand still works", async ({ page }) => {
+    test("section header collapse and expand still works", async ({
+      page,
+      schemaUi,
+    }) => {
       await page.goto(baseUrl)
-      await expect(page.locator(".models")).toHaveClass(isOpen)
-      await page.locator(".models h4 .models-control").click()
-      await expect(page.locator(".models")).not.toHaveClass(isOpen)
-      await expect(page.locator(".models-scroll")).toHaveCount(0)
-      await page.locator(".models h4 .models-control").click()
-      await expect(page.locator(".models")).toHaveClass(isOpen)
-      await expect(page.locator(".models-scroll")).toBeAttached()
+      await schemaUi.expectModelsOpen(true)
+      await schemaUi.modelsControl().click()
+      await schemaUi.expectModelsOpen(false)
+      await expect(schemaUi.modelsScroll()).toHaveCount(0)
+      await schemaUi.modelsControl().click()
+      await schemaUi.expectModelsOpen(true)
+      await expect(schemaUi.modelsScroll()).toBeAttached()
     })
 
     test("scrolling renders new items and unmounts old ones", async ({
       page,
+      schemaUi,
     }) => {
       await page.goto(baseUrl)
-      await expect(page.locator(".models-scroll")).toBeAttached()
-      await expect(accordion(page, "PerfModel001")).toBeAttached()
+      await expect(schemaUi.modelsScroll()).toBeAttached()
+      await expect(accordion(schemaUi, "PerfModel001")).toBeAttached()
 
-      await scrollModelsTo(page, "bottom")
+      await scrollTo(schemaUi.modelsScroll(), "bottom")
       await expect(
-        page
-          .locator(".json-schema-2020-12-accordion")
-          .filter({ hasText: /PerfModel001/ })
+        schemaUi.accordion().filter({ hasText: /PerfModel001/ })
       ).toHaveCount(0)
-      await expect(accordion(page, "PerfModel240")).toBeAttached()
+      await expect(accordion(schemaUi, "PerfModel240")).toBeAttached()
       await expect
-        .poll(() => page.locator(topLevelSchemas).count())
+        .poll(() => schemaUi.topLevelSchema().count())
         .toBeLessThan(240)
     })
 
     test("expanded schema state is preserved when scrolled out of view and back", async ({
       page,
+      schemaUi,
     }) => {
       await page.goto(baseUrl)
-      await expect(page.locator(".models-scroll")).toBeAttached()
-      const firstBody = () =>
-        closestSchema(accordion(page, "PerfModel001"))
-          .locator(".json-schema-2020-12-body")
-          .first()
-      await expect(firstBody()).toHaveClass(collapsedBody)
-      await accordion(page, "PerfModel001").click()
-      await expect(firstBody()).not.toHaveClass(collapsedBody)
+      await expect(schemaUi.modelsScroll()).toBeAttached()
+      const firstSchema = () =>
+        schemaUi.closestSchema(accordion(schemaUi, "PerfModel001"))
+      await schemaUi.expectSchemaExpanded(firstSchema(), false)
+      await accordion(schemaUi, "PerfModel001").click()
+      await schemaUi.expectSchemaExpanded(firstSchema(), true)
 
-      await scrollModelsTo(page, "bottom")
+      await scrollTo(schemaUi.modelsScroll(), "bottom")
       // replaces cy.wait(200): wait until the first schema is actually unmounted
       await expect(
-        page
-          .locator(".json-schema-2020-12-accordion")
-          .filter({ hasText: /PerfModel001/ })
+        schemaUi.accordion().filter({ hasText: /PerfModel001/ })
       ).toHaveCount(0)
-      await scrollModelsTo(page, "top")
-      await expect(accordion(page, "PerfModel001")).toBeAttached()
+      await scrollTo(schemaUi.modelsScroll(), "top")
+      await expect(accordion(schemaUi, "PerfModel001")).toBeAttached()
 
-      await expect(firstBody()).not.toHaveClass(collapsedBody)
+      await schemaUi.expectSchemaExpanded(firstSchema(), true)
     })
 
     test("collapsed nested property state is preserved when scrolled out of view and back", async ({
       page,
+      schemaUi,
     }) => {
       await page.goto(baseUrl)
-      await expect(page.locator(".models-scroll")).toBeAttached()
+      await expect(schemaUi.modelsScroll()).toBeAttached()
 
-      const schema = () => closestSchema(accordion(page, "PerfModel001"))
+      const schema = () =>
+        schemaUi.closestSchema(accordion(schemaUi, "PerfModel001"))
       // `.contains("Items")` is case-sensitive and yields the first matching element
       const items = () => schema().getByText(/Items/)
 
-      await schema()
-        .locator(".json-schema-2020-12-expand-deep-button")
-        .first()
-        .click()
+      await schemaUi.expandDeepButton(schema()).first().click()
       await expect(items().first()).toBeAttached()
-      await schema()
-        .locator(".json-schema-2020-12-accordion")
+      await schemaUi
+        .accordion(schema())
         .filter({ hasText: /tags/ })
         .first()
         .click()
       await expect(items()).toHaveCount(0)
 
-      await scrollModelsTo(page, "bottom")
+      await scrollTo(schemaUi.modelsScroll(), "bottom")
       // replaces cy.wait(200): wait until the first schema is actually unmounted
       await expect(
-        page
-          .locator(".json-schema-2020-12-accordion")
-          .filter({ hasText: /PerfModel001/ })
+        schemaUi.accordion().filter({ hasText: /PerfModel001/ })
       ).toHaveCount(0)
-      await scrollModelsTo(page, "top")
-      await expect(accordion(page, "PerfModel001")).toBeAttached()
+      await scrollTo(schemaUi.modelsScroll(), "top")
+      await expect(accordion(schemaUi, "PerfModel001")).toBeAttached()
 
-      await expect(
-        schema().locator(".json-schema-2020-12-body").first()
-      ).not.toHaveClass(collapsedBody)
+      await schemaUi.expectSchemaExpanded(schema(), true)
       await expect(items()).toHaveCount(0)
     })
   })
