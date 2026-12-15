@@ -84,11 +84,12 @@ Apache 2.0 - See LICENSE and NOTICE files for details.
 - Webpack 5.97.1 - Module bundling
 - Babel 7.26.x - JavaScript transpilation
 - sass-embedded 1.86.0 - SCSS compilation
+- Tailwind CSS 4.x (`@tailwindcss/postcss`) - utility classes for new UI code
 - PostCSS - CSS processing
 
 **Testing:**
 - Jest 29.7.0 - Unit testing
-- Cypress 14.2.0 - E2E testing
+- Playwright 1.63.0 - E2E testing
 - Enzyme 3.11.0 - React component testing
 
 **Development:**
@@ -108,7 +109,7 @@ Swagger UI uses a **sophisticated plugin system** powered by Redux. The core sys
 - Action/selector binding
 - Configuration management
 
-**26 Core Plugins** (in `src/core/plugins/`):
+**27 Core Plugins** (in `src/core/plugins/`):
 - `auth` - Authentication handling
 - `configs` - Configuration management
 - `deep-linking` - URL-based navigation
@@ -118,6 +119,7 @@ Swagger UI uses a **sophisticated plugin system** powered by Redux. The core sys
 - `icons` - Icon components
 - `json-schema-2020-12` - JSON Schema 2020-12 support
 - `json-schema-2020-12-samples` - Sample generation
+- `json-schema-document` - Standalone JSON Schema documents (2020-12): detection, `JSONSchemaDocument`
 - `json-schema-5` - JSON Schema Draft 5 support
 - `json-schema-5-samples` - Sample generation for Draft 5
 - `layout` - Layout system
@@ -142,8 +144,8 @@ Swagger UI uses a **sophisticated plugin system** powered by Redux. The core sys
 
 ### Prerequisites
 
-- **Node.js:** >=24.21.0 (Node 24.x recommended, as defined in `.nvmrc`)
-- **npm:** >=11.18.0
+- **Node.js:** >=26.13 (Node 26.x recommended, as defined in `.nvmrc`)
+- **npm:** >=11.20.0
 - **Git:** Any version
 - **JDK 7+:** Required for Nightwatch.js integration tests
 
@@ -213,7 +215,7 @@ Defined in `.browserslistrc`:
 - `[browser-development]` - Latest Chrome, Firefox, Safari
 - `[isomorphic-production]` - Browser + Node targets
 - `[node-production]` - Maintained Node versions
-- `[node-development]` - Node 24
+- `[node-development]` - Node 26
 
 ### Build Commands
 
@@ -286,43 +288,56 @@ npm run test:unit
 - `test/unit/jest-shim.js` - Polyfills and shims
 - `test/unit/setup.js` - Test environment setup
 
-### E2E Tests (Cypress)
+### E2E Tests (Playwright)
 
-**Configuration:** `cypress.config.js`
+**Configuration:** `playwright.config.ts`
 
-**Location:** `test/e2e-cypress/`
+**Location:** `test/e2e-playwright/`
 
-**Base URL:** http://localhost:3230/
+**Base URL:** http://localhost:3230
 
 **Commands:**
 ```bash
-# Run all E2E tests
-npm run cy:ci
+# Run all E2E tests (starts webpack dev server + mock API automatically)
+npm run e2e
 
-# Interactive Cypress runner
-npm run cy:dev
+# Interactive Playwright UI mode
+npm run e2e:ui
 
-# Headless run
-npm run cy:run
+# Headed browser
+npm run e2e:headed
 
-# Start servers and run tests
-npm run cy:start     # Starts webpack + mock API
+# Open the HTML report of the last run
+npm run e2e:report
+
+# Type-check the specs (Playwright itself does not; also runs in CI)
+npm run e2e:typecheck
+
+# Run one spec
+npm run e2e -- test/e2e-playwright/features/deep-linking.spec.ts
 ```
 
 **Structure:**
-- `test/e2e-cypress/e2e/` - Test specs (99 test files)
-- `test/e2e-cypress/static/` - Test fixtures and documents
-- `test/e2e-cypress/support/` - Test helpers and commands
+- `test/e2e-playwright/{a11y,bugs,features,security}/` - Test specs (`*.spec.ts`)
+- `test/e2e-playwright/static/` - Test fixtures and documents (served at `/` by `webpack/dev-e2e.js`)
+- `test/e2e-playwright/fixtures/` - Other fixtures
+- `test/e2e-playwright/support/` - Shared `test` fixture, helpers and the OAuth2 test server (port 3231, started by global setup)
+- `test/e2e-playwright/tsconfig.json` - strict TypeScript config for specs and `playwright.config.ts`
+
+**Projects:**
+- `chromium` - the full suite with default options
+- `unified-json-schema` - re-runs the schema specs (OpenAPI 2.0 to 3.2) listed in `playwright.config.ts` with `unifiedJSONSchemaEnabled=true`; its guard fails a test whose page didn't actually render the unified schema view. Specs in that list must select schema DOM through the `schemaLocators`/`schemaUi` helpers in `support/fixtures.ts`, never classic classes directly (`npm run e2e -- --project=unified-json-schema`)
+- `webkit-unified` - the json-schema-unified plugin's own specs (`features/plugins/json-schema-unified/`) in WebKit (Desktop Safari), for the Tailwind v4 browser floor; needs `npx playwright install webkit` (`npm run e2e -- --project=webkit-unified`)
 
 **Test Categories:**
-- `a11y/**/*cy.js` - Accessibility tests
-- `security/**/*cy.js` - Security tests
-- `bugs/**/*cy.js` - Bug regression tests
-- `features/**/*cy.js` - Feature tests
+- `a11y/**/*.spec.ts` - Accessibility tests
+- `security/**/*.spec.ts` - Security tests
+- `bugs/**/*.spec.ts` - Bug regression tests
+- `features/**/*.spec.ts` - Feature tests
 
 **Mock API Server:**
 ```bash
-npm run cy:mock-api  # JSON Server on port 3204
+npm run e2e:mock-api  # JSON Server on port 3204
 ```
 
 ### Artifact Tests
@@ -339,7 +354,7 @@ npm run test:artifact
 ### Complete Test Suite
 
 ```bash
-npm test  # Runs: lint-errors + test:unit + cy:ci
+npm test  # Runs: lint-errors + test:unit + e2e
 ```
 
 ### CI/CD Testing
@@ -348,7 +363,7 @@ npm test  # Runs: lint-errors + test:unit + cy:ci
 
 **Two Jobs:**
 1. **build** - Lint, unit tests, build, artifact tests
-2. **e2e-tests** - Cypress tests (matrix strategy with 3 containers)
+2. **e2e-tests** - Playwright tests (Chromium and WebKit, matrix strategy with 4 shards, HTML report and traces uploaded on failure)
 
 **Branches:** `main`, `next`
 
@@ -414,12 +429,13 @@ insertPragma: true       # Insert @prettier pragma
 **Lint-staged Configuration:** `.lintstagedrc`
 ```json
 {
-  "*.{js,jsx}": ["eslint --max-warnings 0"],
-  "*.scss": ["stylelint '**/*.scss'"]
+  "*.{js,jsx,ts,tsx}": ["eslint --max-warnings 0"],
+  "*.scss": ["stylelint '**/*.scss'"],
+  "src/**/*.css": ["stylelint"]
 }
 ```
 
-**Critical:** All staged JS/JSX/SCSS files are linted with **zero warnings tolerance**.
+**Critical:** All staged JS/TS/SCSS/CSS files are linted with **zero warnings tolerance**.
 
 ### File Structure Conventions
 
@@ -439,10 +455,17 @@ insertPragma: true       # Insert @prettier pragma
 - Format: SCSS with PostCSS processing
 - Dark mode: `_dark-mode.scss`
 
+**Tailwind (new UI code may use it):**
+- Use utilities with the `sui:` prefix (`sui:flex`, `sui:dark:bg-black`); `dark:` targets `.dark-mode`
+- Class names must be static strings (or values of a static map) - the scanner never sees built names like `` `sui:text-${color}` ``
+- Entry: `src/style/tailwind.css`, compiled into `swagger-ui.css`; no preflight, all layers and variables namespaced
+- Don't edit the isolation setup without reading the `ui-shell` spec; `npm run test:artifact` (`test/build-artifacts/tailwind-isolation.ts`) enforces it
+- Existing SCSS stays; don't migrate it as a drive-by
+
 **Tests:**
 - Unit: `test/unit/` (mirrors source structure)
-- E2E: `test/e2e-cypress/e2e/`
-- Naming: `*.test.ts`, `*.spec.ts`, `*.cy.ts` (Cypress) — use `.tsx` variants when JSX is involved
+- E2E: `test/e2e-playwright/`
+- Naming: `*.test.ts`, `*.spec.ts` (Playwright) — use `.tsx` variants when JSX is involved
 
 ---
 
@@ -513,7 +536,7 @@ Fixes #12345
 - Unit tests (Jest)
 - Build verification
 - Artifact tests
-- E2E tests (Cypress)
+- E2E tests (Playwright)
 
 ### Release Process
 
@@ -632,7 +655,7 @@ src/
 ├── core/
 │   ├── system.js                 # Plugin system & Redux store
 │   ├── components/               # 59 React components
-│   ├── plugins/                  # 26 core plugins
+│   ├── plugins/                  # 27 core plugins
 │   ├── presets/                  # Preset configurations
 │   ├── utils/                    # Utility functions
 │   └── config/                   # Configuration system
@@ -655,9 +678,9 @@ src/
 ├── .prettierrc.yaml             # Prettier settings
 ├── stylelint.config.js          # Stylelint rules
 ├── .browserslistrc              # Browser targets
-├── .nvmrc                       # Node version (24.x)
+├── .nvmrc                       # Node version (26.x)
 ├── .lintstagedrc                # Pre-commit linting
-└── cypress.config.js            # Cypress E2E config
+└── playwright.config.ts         # Playwright E2E config
 ```
 
 ### Build & Tooling
@@ -707,10 +730,10 @@ test/
 ├── unit/                        # Jest unit tests (37 files)
 │   ├── setup.js                # Test environment setup
 │   └── jest-shim.js           # Polyfills
-├── e2e-cypress/                 # Cypress E2E tests (99 files)
-│   ├── e2e/                    # Test specs
+├── e2e-playwright/              # Playwright E2E tests (*.spec.ts)
+│   ├── {a11y,bugs,features,security}/  # Test specs
 │   ├── static/                 # Fixtures
-│   └── support/                # Helpers
+│   └── support/                # Helpers, shared fixtures, OAuth2 server
 └── e2e-selenium/               # Legacy Selenium tests
 ```
 
@@ -761,7 +784,7 @@ dist/                            # Build output (generated)
 4. **Test your changes:**
    ```bash
    npm run test:unit     # Run unit tests
-   npm run cy:dev        # Interactive E2E testing
+   npm run e2e:ui        # Interactive E2E testing
    npm run build         # Verify build works
    npm run test:artifact # Verify artifacts
    ```
@@ -772,7 +795,7 @@ dist/                            # Build output (generated)
 2. Use `.tsx` extension (TypeScript — required for all new files)
 3. Add `@prettier` pragma
 4. Follow React best practices (functional components, hooks)
-5. Add PropTypes validation
+5. Declare props as a TypeScript type, not with PropTypes (React 19 ignores `propTypes`; existing `.jsx` components keep theirs). Babel strips types without checking them, so run `npx tsc --noEmit -p tsconfig.json` yourself; CI doesn't
 6. Create corresponding test in `test/unit/`
 7. Export from plugin's `index.js` if needed
 
@@ -788,7 +811,7 @@ dist/                            # Build output (generated)
 ### Fixing a Bug
 
 1. **Reproduce the bug:**
-   - Add a failing test in `test/unit/` or `test/e2e-cypress/`
+   - Add a failing test in `test/unit/` or `test/e2e-playwright/`
    - Document reproduction steps
 
 2. **Fix the issue:**
@@ -858,7 +881,7 @@ dist/                            # Build output (generated)
 - OAS 3.2.x: Use `src/core/plugins/oas32/`
 
 **Adding Test Specs:**
-- Add to `test/e2e-cypress/static/documents/`
+- Add to `test/e2e-playwright/static/documents/`
 - Reference in E2E tests
 
 ---
@@ -900,7 +923,7 @@ dist/                            # Build output (generated)
 11. **Don't render unsanitized HTML** - XSS vulnerability
 12. **Don't modify `package-lock.json` manually**
 13. **Don't push directly to `main` or `next`**
-14. **Don't ignore Cypress test failures**
+14. **Don't ignore Playwright test failures**
 15. **Don't add dependencies without justification**
 16. **Don't break the build** - verify with `npm run build`
 17. **Don't import from other plugins** - create self-contained copies instead (e.g., don't import from `oas31` in `oas32`)
@@ -969,11 +992,11 @@ npm run dev
 - State inspection available
 - Time-travel debugging
 
-**Cypress Interactive Mode:**
+**Playwright UI Mode:**
 ```bash
-npm run cy:dev
+npm run e2e:ui
 # Visual test runner
-# Step-through debugging
+# Time-travel debugging with traces
 # Network inspection
 ```
 
@@ -1007,8 +1030,8 @@ npm run clean            # Remove dist/
 # Testing
 npm test                 # Full test suite (lint + unit + E2E)
 npm run test:unit        # Jest unit tests
-npm run cy:dev           # Cypress interactive
-npm run cy:ci            # Cypress CI mode
+npm run e2e              # Playwright E2E
+npm run e2e:ui           # Playwright interactive
 npm run test:artifact    # Artifact verification
 
 # Linting
@@ -1035,7 +1058,7 @@ Components:            src/core/components/
 Plugins:               src/core/plugins/
 Styles:                src/style/
 Tests (Unit):          test/unit/
-Tests (E2E):           test/e2e-cypress/e2e/
+Tests (E2E):           test/e2e-playwright/
 Build Output:          dist/
 ```
 
@@ -1057,6 +1080,7 @@ Build Output:          dist/
 - **Plugin API:** `docs/customization/plugin-api.md`
 - **Configuration:** `docs/usage/configuration.md`
 - **OAuth2 Setup:** `docs/usage/oauth2.md`
+- **Claude Code Skills:** `.claude/skills/README.md` (adding OpenAPI versions, standalone JSON Schema, spec reviews)
 
 ### External Links
 

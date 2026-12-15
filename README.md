@@ -47,6 +47,12 @@ The OpenAPI Specification has undergone 5 revisions since initial creation in 20
 | 1.0.13             | 2013-03-08   | 1.1, 1.2                                             | [tag v1.0.13](https://github.com/swagger-api/swagger-ui/tree/v1.0.13) |
 | 1.0.1              | 2011-10-11   | 1.0, 1.1                                             | [tag v1.0.1](https://github.com/swagger-api/swagger-ui/tree/v1.0.1)   |
 
+Swagger UI also renders standalone JSON Schema documents: a document whose root `$schema` names a supported dialect and that has none of the fields `openapi`, `swagger`, `asyncapi` and `arazzo`. A root `$schema` naming any other dialect is refused with a message. An embedded schema resource (`$id` with its own `$schema`) or an external file that declares another dialect is rendered with the 2020-12 meaning, because references that cross dialects are not supported.
+
+| JSON Schema dialect | Root `$schema`                                  | Swagger UI Version |
+|---------------------|-------------------------------------------------|--------------------|
+| 2020-12             | `https://json-schema.org/draft/2020-12/schema`  | TBD                |
+
 ## Anonymized analytics
 
 SwaggerUI uses [Scarf](https://scarf.sh/) to collect [anonymized installation analytics](https://github.com/scarf-sh/scarf-js?tab=readme-ov-file#as-a-user-of-a-package-using-scarf-js-what-information-does-scarf-js-send-about-me). These analytics help support the maintainers of this library and ONLY run during installation. To [opt out](https://github.com/scarf-sh/scarf-js?tab=readme-ov-file#as-a-user-of-a-package-using-scarf-js-how-can-i-opt-out-of-analytics), you can set the `scarfSettings.enabled` field to `false` in your project's `package.json`:
@@ -89,17 +95,17 @@ Alternatively, you can set the environment variable `SCARF_ANALYTICS` to `false`
 
 ##### Integration Tests
 
-End-to-end tests use [Cypress](https://www.cypress.io/). Run the full suite locally with `npm run cy:ci`, which starts the required servers, runs Cypress headless, and shuts the servers down afterwards - be sure you aren't running a dev server on the same ports when testing!
+End-to-end tests use [Playwright](https://playwright.dev/). Install the browsers once with `npx playwright install chromium webkit` (add `--with-deps` on Linux), then run the full suite locally with `npm run e2e`. Playwright starts the required servers itself (and reuses them if they are already running) - be sure you aren't running a dev server on the same ports when testing, unless you want it reused!
 
-To debug or run individual specs interactively, use `npm run cy:dev` to open the Cypress runner.
+To debug or run individual specs interactively, use `npm run e2e:ui` (or `npm run e2e:headed`).
 
-To run a single spec headless, start the servers in one terminal and run that spec in another:
+To run a single spec:
 
 ```sh
-npm run cy:start
-# in a second terminal:
-npm run cy:run -- --spec "test/e2e-cypress/e2e/features/deep-linking.cy.js"
+npm run e2e -- test/e2e-playwright/features/deep-linking.spec.ts
 ```
+
+After a run, `npm run e2e:report` opens the HTML report.
 
 ### Browser support
 Swagger UI works in the latest versions of Chrome, Safari, Firefox, and Edge.
