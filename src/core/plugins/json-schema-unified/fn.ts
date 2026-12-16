@@ -2,6 +2,14 @@
  * @prettier
  */
 import { List, Map } from "immutable"
+import {
+  compareNumeric,
+  isIntegerNumeric,
+  isLosslessNumber,
+  isNumeric,
+  numericToString,
+  toDecimalFraction,
+} from "core/utils/lossless-number"
 
 import type {
   Constraint,
@@ -132,8 +140,8 @@ export const makeGetType = (fnAccessor: FnAccessor): GetType => {
           return "null"
         } else if (typeof schema.const === "boolean") {
           return "boolean"
-        } else if (typeof schema.const === "number") {
-          return Number.isInteger(schema.const) ? "integer" : "number"
+        } else if (isNumeric(schema.const)) {
+          return isIntegerNumeric(schema.const) ? "integer" : "number"
         } else if (typeof schema.const === "string") {
           return "string"
         } else if (Array.isArray(schema.const)) {
@@ -262,6 +270,10 @@ export const stringify = (value: unknown): string => {
     return String(value)
   }
 
+  if (isLosslessNumber(value)) {
+    return numericToString(value)
+  }
+
   if (Array.isArray(value)) {
     return `[${value.map(stringify).join(", ")}]`
   }
@@ -270,20 +282,16 @@ export const stringify = (value: unknown): string => {
 }
 
 const stringifyConstraintMultipleOf = (schema: SchemaObject) => {
-  if (typeof schema?.multipleOf !== "number") return null
-  if (schema.multipleOf <= 0) return null
-  if (schema.multipleOf === 1) return null
+  const multipleOf = schema?.multipleOf
+  if (!isNumeric(multipleOf)) return null
+  if (compareNumeric(multipleOf, 0) <= 0) return null
+  if (compareNumeric(multipleOf, 1) === 0) return null
 
-  const { multipleOf } = schema
-
-  if (Number.isInteger(multipleOf)) {
-    return `multiple of ${multipleOf}`
+  if (isIntegerNumeric(multipleOf)) {
+    return `multiple of ${numericToString(multipleOf)}`
   }
 
-  const decimalPlaces = multipleOf.toString().split(".")[1].length
-  const factor = 10 ** decimalPlaces
-  const numerator = multipleOf * factor
-  const denominator = factor
+  const { numerator, denominator } = toDecimalFraction(multipleOf)
   return `multiple of ${numerator}/${denominator}`
 }
 
@@ -292,12 +300,12 @@ const stringifyConstraintNumberRange = (schema: SchemaObject) => {
   const maximum = schema?.maximum
   const exclusiveMinimum = schema?.exclusiveMinimum
   const exclusiveMaximum = schema?.exclusiveMaximum
-  const hasMinimum = typeof minimum === "number"
-  const hasMaximum = typeof maximum === "number"
-  const hasExclusiveMinimum = typeof exclusiveMinimum === "number"
-  const hasExclusiveMaximum = typeof exclusiveMaximum === "number"
-  const isMinExclusive = hasExclusiveMinimum && (!hasMinimum || minimum < exclusiveMinimum) // prettier-ignore
-  const isMaxExclusive = hasExclusiveMaximum && (!hasMaximum || maximum > exclusiveMaximum) // prettier-ignore
+  const hasMinimum = isNumeric(minimum)
+  const hasMaximum = isNumeric(maximum)
+  const hasExclusiveMinimum = isNumeric(exclusiveMinimum)
+  const hasExclusiveMaximum = isNumeric(exclusiveMaximum)
+  const isMinExclusive = hasExclusiveMinimum && (!hasMinimum || compareNumeric(minimum, exclusiveMinimum) < 0) // prettier-ignore
+  const isMaxExclusive = hasExclusiveMaximum && (!hasMaximum || compareNumeric(maximum, exclusiveMaximum) > 0) // prettier-ignore
 
   if (
     (hasMinimum || hasExclusiveMinimum) &&

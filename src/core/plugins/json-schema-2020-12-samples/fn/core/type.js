@@ -5,6 +5,7 @@ import { ALL_TYPES } from "./constants"
 import { isJSONSchemaObject } from "./predicates"
 import { pick as randomPick } from "./random"
 import { hasExample, extractExample } from "./example"
+import { isIntegerNumeric, isLosslessNumber } from "core/utils/lossless-number"
 
 const inferringKeywords = {
   array: [
@@ -56,6 +57,9 @@ const inferTypeFromValue = (value) => {
   if (value === null) return "null"
   if (Array.isArray(value)) return "array"
   if (Number.isInteger(value)) return "integer"
+  if (isLosslessNumber(value)) {
+    return isIntegerNumeric(value) ? "integer" : "number"
+  }
 
   return typeof value
 }

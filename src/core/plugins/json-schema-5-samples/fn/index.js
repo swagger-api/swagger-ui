@@ -3,6 +3,7 @@ import RandExp from "randexp"
 import isEmpty from "lodash/isEmpty"
 import { deeplyStripKey, isFunc, normalizeArray, objectify, immutableToJS } from "core/utils"
 import memoizeN from "core/utils/memoizeN"
+import { isLosslessNumber, losslessNumbersToText, parseJSON, stepNumeric } from "core/utils/lossless-number"
 
 const generateStringFromRegex = (pattern) => {
   try {
@@ -413,7 +414,7 @@ export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = und
       }
       // check if sample is parsable or just a plain string
       try {
-        return JSON.parse(sample)
+        return parseJSON(sample)
       } catch(e) {
         // sample is just plain string return it
         return sample
@@ -593,14 +594,14 @@ export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = und
       let min = schema.minimum
       if(min !== undefined && min !== null) {
         if(schema.exclusiveMinimum) {
-          min++
+          min = isLosslessNumber(min) ? stepNumeric(min, 1) : min + 1
         }
         value = min
       }
       let max = schema.maximum
       if(max !== undefined && max !== null) {
         if(schema.exclusiveMaximum) {
-          max--
+          max = isLosslessNumber(max) ? stepNumeric(max, -1) : max - 1
         }
         value = max
       }
@@ -648,7 +649,7 @@ export const createXMLExample = (schema, config, o) => {
   if(typeof json === "string") {
     return json
   }
-  return XML(json, { declaration: true, indent: "\t" })
+  return XML(losslessNumbersToText(json), { declaration: true, indent: "\t" })
 }
 
 

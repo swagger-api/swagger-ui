@@ -12,6 +12,7 @@ import {
   usePath,
   useLevel,
 } from "../../hooks"
+import { isLosslessNumber } from "core/utils/lossless-number"
 import { JSONSchemaLevelContext, JSONSchemaPathContext } from "../../context"
 import { isEmptyObject, isEmptyArray } from "../../fn"
 
@@ -26,6 +27,7 @@ const JSONViewer = ({ name, value, className }) => {
     typeof value === "string" ||
     typeof value === "number" ||
     typeof value === "bigint" ||
+    isLosslessNumber(value) ||
     typeof value === "boolean" ||
     typeof value === "symbol" ||
     value == null

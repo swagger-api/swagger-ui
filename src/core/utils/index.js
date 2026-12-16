@@ -22,6 +22,7 @@ import randomBytes from "randombytes"
 import shaJs from "sha.js"
 import win from "core/window"
 import getParameterSchema from "core/utils/get-parameter-schema"
+import { isLosslessNumber, compareNumeric, numericToString, parseJSON } from "core/utils/lossless-number"
 
 
 const DEFAULT_RESPONSE_KEY = "default"
@@ -50,6 +51,9 @@ export function fromJSOrdered(js) {
     return js // Can't do much here
   }
   if (js instanceof win.File) {
+    return js
+  }
+  if (isLosslessNumber(js)) {
     return js
   }
   if (!isObject(js)) {
@@ -301,13 +305,13 @@ export const propChecker = (props, nextProps, objectList=[], ignoreList=[]) => {
 }
 
 export const validateMaximum = ( val, max ) => {
-  if (val > max) {
+  if (compareNumeric(val, max) > 0) {
     return `Value must be less than or equal to ${max}`
   }
 }
 
 export const validateMinimum = ( val, min ) => {
-  if (val < min) {
+  if (compareNumeric(val, min) < 0) {
     return `Value must be greater than or equal to ${min}`
   }
 }
@@ -489,7 +493,7 @@ function validateValueBySchema(value, schema, requiredByParam, bypassRequiredChe
     let objectVal = value
     if(typeof value === "string") {
       try {
-        objectVal = JSON.parse(value)
+        objectVal = parseJSON(value)
       } catch (e) {
         errors.push("Parameter string value must be valid JSON")
         return errors
@@ -718,7 +722,7 @@ export const getCommonExtensions = (defObj) => defObj.filter((v, k) => /^pattern
 // `predicate` can be used to discriminate the stripping further,
 // by preserving the key's place in the object based on its value.
 export function deeplyStripKey(input, keyToStrip, predicate = () => true) {
-  if(typeof input !== "object" || Array.isArray(input) || input === null || !keyToStrip) {
+  if(typeof input !== "object" || Array.isArray(input) || input === null || !keyToStrip || isLosslessNumber(input)) {
     return input
   }
 
@@ -738,6 +742,10 @@ export function deeplyStripKey(input, keyToStrip, predicate = () => true) {
 export function stringify(thing) {
   if (typeof thing === "string") {
     return thing
+  }
+
+  if (isLosslessNumber(thing)) {
+    return thing.raw
   }
 
   if (thing && thing.toJS) {
@@ -761,8 +769,8 @@ export function stringify(thing) {
 }
 
 export function numberToString(thing) {
-  if(typeof thing === "number") {
-    return thing.toString()
+  if(typeof thing === "number" || isLosslessNumber(thing)) {
+    return numericToString(thing)
   }
 
   return thing

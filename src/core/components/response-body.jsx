@@ -5,6 +5,7 @@ import toLower from "lodash/toLower"
 import { extractFileNameFromContentDispositionHeader } from "core/utils"
 import { getKnownSyntaxHighlighterLanguage } from "core/utils/jsonParse"
 import win from "core/window"
+import { parseJSON } from "core/utils/lossless-number"
 
 export default class ResponseBody extends React.PureComponent {
   state = {
@@ -102,7 +103,7 @@ export default class ResponseBody extends React.PureComponent {
         language = "json"
       }
       try {
-        body = JSON.stringify(JSON.parse(content), null, "  ")
+        body = JSON.stringify(parseJSON(content), null, "  ")
       } catch (error) {
         body = "can't parse JSON.  Raw result:\n\n" + content
       }

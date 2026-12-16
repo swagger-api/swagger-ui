@@ -10,6 +10,29 @@ import Http, { makeHttp, serializeRes } from "swagger-client/es/http"
 import { makeResolveSubtree } from "swagger-client/es/subtree-resolver"
 import { opId } from "swagger-client/es/helpers"
 import { loaded } from "./configs-wrap-actions"
+import {
+  encodeLosslessNumbers,
+  decodeLosslessNumbers,
+  losslessNumberReviver,
+} from "core/utils/lossless-number"
+
+// swagger-client flattens LosslessNumber instances, so they pass through it as
+// marker strings. `numberReviver` makes swagger-client's own parsers (external
+// documents) return marker strings for lossy literals too.
+const decodeResult = (result) =>
+  result && typeof result === "object" && "spec" in result
+    ? { ...result, spec: decodeLosslessNumbers(result.spec) }
+    : result
+
+// async: any error (e.g. while encoding) rejects, like makeResolve's own errors
+const withLosslessNumbers = (resolveFn) => async (options = {}) => {
+  const result = await resolveFn({
+    ...options,
+    spec: encodeLosslessNumbers(options?.spec),
+  })
+
+  return decodeResult(result)
+}
 
 // `resolveSubtree` drops a top-level `mode` option, so strict mode is enforced
 // by the strategy itself. The non-strict default merges `allOf`, which changes
@@ -30,7 +53,8 @@ export default function({ configs, getConfigs }) {
       fetch: makeHttp(Http, configs.preFetch, configs.postFetch),
       buildRequest,
       execute,
-      resolve: makeResolve({
+      resolve: withLosslessNumbers(makeResolve({
+        numberReviver: losslessNumberReviver,
         strategies: [
           openApi31ApiDOMResolveStrategy,
           openApi30ResolveStrategy,
@@ -38,7 +62,7 @@ export default function({ configs, getConfigs }) {
           strictJSONSchema202012ApiDOMResolveStrategy,
           genericResolveStrategy,
         ],
-      }),
+      })),
       resolveSubtree: async (obj, path, options = {}) => {
         const freshConfigs = getConfigs()
         const defaultOptions = {
@@ -46,6 +70,7 @@ export default function({ configs, getConfigs }) {
           parameterMacro: freshConfigs.parameterMacro,
           requestInterceptor: freshConfigs.requestInterceptor,
           responseInterceptor: freshConfigs.responseInterceptor,
+          numberReviver: losslessNumberReviver,
           strategies: [
             openApi32ApiDOMResolveStrategy,
             openApi31ApiDOMResolveStrategy,
@@ -56,7 +81,13 @@ export default function({ configs, getConfigs }) {
           ],
         }
 
-        return makeResolveSubtree(defaultOptions)(obj, path, options)
+        const result = await makeResolveSubtree(defaultOptions)(
+          encodeLosslessNumbers(obj),
+          path,
+          options
+        )
+
+        return decodeResult(result)
       },
       serializeRes,
       opId
