@@ -4,6 +4,7 @@ import ImPropTypes from "react-immutable-proptypes"
 import { Map, OrderedMap, List, fromJS } from "immutable"
 import { getCommonExtensions, stringify, isEmptyValue } from "core/utils"
 import { getKnownSyntaxHighlighterLanguage } from "core/utils/jsonParse"
+import { parseJSON } from "core/utils/lossless-number"
 
 export const getDefaultRequestBodyValue = (requestBody, mediaType, activeExamplesKey, fn) => {
   const mediaTypeValue = requestBody.getIn(["content", mediaType]) ?? OrderedMap()
@@ -184,7 +185,7 @@ const RequestBody = ({
               }
 
               if (typeof initialValue === "string" && objectType === "array") {
-                initialValue = JSON.parse(initialValue)
+                initialValue = parseJSON(initialValue)
               }
 
               const isFileUploadIntended = fn.isFileUploadIntended(schema)
