@@ -365,7 +365,8 @@ html.dark-mode {
     // ------ COPY / DOWNLOAD BUTTONS ------
 
     .copy-to-clipboard,
-    .download-contents {
+    .download-contents,
+    .copy-api-context {
       background: $neutral-80;
       color: $neutral-20;
 
@@ -381,6 +382,13 @@ html.dark-mode {
           mask-position: center center;
           mask-repeat: no-repeat;
         }
+      }
+    }
+
+    .copy-api-context {
+      &:hover,
+      &:active {
+        background: $neutral-85;
       }
     }
 
