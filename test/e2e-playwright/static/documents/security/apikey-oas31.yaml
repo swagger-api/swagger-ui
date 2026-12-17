@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info:
+  title: Test API key authorization (OAS 3.1)
+  version: 1.0.0
+paths: {}
+components:
+  securitySchemes:
+    api_key:
+      type: apiKey
+      name: api_key
+      in: header
