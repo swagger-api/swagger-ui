@@ -144,8 +144,8 @@ Swagger UI uses a **sophisticated plugin system** powered by Redux. The core sys
 
 ### Prerequisites
 
-- **Node.js:** >=26.13 (Node 26.x recommended, as defined in `.nvmrc`)
-- **npm:** >=11.20.0
+- **Node.js:** >=26.15 (Node 26.x recommended, as defined in `.nvmrc`)
+- **npm:** >=11.21.3
 - **Git:** Any version
 - **JDK 7+:** Required for Nightwatch.js integration tests
 
