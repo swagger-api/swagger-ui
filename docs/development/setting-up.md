@@ -5,7 +5,7 @@ SwaggerUI includes a development server that provides hot module reloading and u
 ### Prerequisites
 
 - git, any version
-- **Node.js >=26.13** and **npm >=11.20.0** are the minimum required versions that this repo runs on, but we always recommend using the latest version of Node.js.
+- **Node.js >=26.15** and **npm >=11.21.3** are the minimum required versions that this repo runs on, but we always recommend using the latest version of Node.js.
 
 
 
