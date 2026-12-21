@@ -2,7 +2,7 @@ import React from "react"
 import PropTypes from "prop-types"
 import ImPropTypes from "react-immutable-proptypes"
 import { Map, OrderedMap, List, fromJS } from "immutable"
-import { getCommonExtensions, stringify, isEmptyValue } from "core/utils"
+import { getCommonExtensions, stringify, isEmptyValue, immutableToJS } from "core/utils"
 import { getKnownSyntaxHighlighterLanguage } from "core/utils/jsonParse"
 
 export const getDefaultRequestBodyValue = (requestBody, mediaType, activeExamplesKey, fn) => {
@@ -140,6 +140,9 @@ const RequestBody = ({
     const JsonSchemaForm = getComponent("JsonSchemaForm")
     const ParameterExt = getComponent("ParameterExt")
     const bodyProperties = schemaForMediaType.get("properties", OrderedMap())
+    // An `example` of the whole request body (on the Media Type or on its schema)
+    // provides the initial values of the form fields it contains
+    const bodyExample = mediaTypeValue.get("example") ?? schemaForMediaType.get("example")
     requestBodyValue = Map.isMap(requestBodyValue) ? requestBodyValue : OrderedMap()
 
     return <div className="table-container">
@@ -167,9 +170,11 @@ const RequestBody = ({
               const currentErrors = requestBodyValue.getIn([key, "errors"]) || requestBodyErrors
               const included = requestBodyInclusionSetting.get(key) || false
 
-              let initialValue = fn.getSampleSchema(schema, false, {
-                includeWriteOnly: true
-              })
+              let initialValue = Map.isMap(bodyExample) && bodyExample.has(key)
+                ? immutableToJS(bodyExample.get(key))
+                : fn.getSampleSchema(schema, false, {
+                  includeWriteOnly: true
+                })
 
               if (initialValue === false) {
                 initialValue = "false"
