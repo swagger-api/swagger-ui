@@ -615,6 +615,40 @@
     max-height: 400px;
     min-height: 6em;
   }
+
+  .live-response-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 10px 0 5px;
+
+    h4 {
+      margin: 0;
+    }
+
+    .copy-api-context {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 30px;
+      padding: 5px 10px;
+      background: #7d8293;
+      border: none;
+      border-radius: 4px;
+      font-family: sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      color: white;
+      line-height: 1;
+
+      &:hover,
+      &:active {
+        background: #5e626f;
+      }
+    }
+  }
 }
 
 .response-col_status {
