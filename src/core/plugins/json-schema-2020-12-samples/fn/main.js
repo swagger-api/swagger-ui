@@ -14,6 +14,7 @@ import { hasExample, extractExample } from "./core/example"
 import { pick as randomPick } from "./core/random"
 import merge from "./core/merge"
 import { isBooleanJSONSchema, isJSONSchemaObject } from "./core/predicates"
+import { isUnresolvedRef } from "./core/ref"
 
 export const sampleFromSchemaGeneric = (
   schema,
@@ -34,8 +35,10 @@ export const sampleFromSchemaGeneric = (
   const hasAnyOf =
     !usePlainValue && Array.isArray(schema.anyOf) && schema.anyOf.length > 0
   if (!usePlainValue && (hasOneOf || hasAnyOf)) {
+    const candidates = hasOneOf ? schema.oneOf : schema.anyOf
+    const resolved = candidates.filter((i) => !isUnresolvedRef(i))
     const schemaToAdd = typeCast(
-      hasOneOf ? randomPick(schema.oneOf) : randomPick(schema.anyOf)
+      randomPick(resolved.length > 0 ? resolved : candidates)
     )
     schema = merge(schema, schemaToAdd, config)
     if (!schema.xml && schemaToAdd.xml) {
@@ -337,7 +340,7 @@ export const sampleFromSchemaGeneric = (
   if (type === "array") {
     let sampleArray = []
 
-    if (isJSONSchemaObject(contains)) {
+    if (isJSONSchemaObject(contains) && !isUnresolvedRef(contains)) {
       if (respectXML) {
         contains.xml = contains.xml || schema.xml || {}
         contains.xml.name = contains.xml.name || xml.name
@@ -380,7 +383,7 @@ export const sampleFromSchemaGeneric = (
       }
     }
 
-    if (isJSONSchemaObject(items)) {
+    if (isJSONSchemaObject(items) && !isUnresolvedRef(items)) {
       if (respectXML) {
         items.xml = items.xml || schema.xml || {}
         items.xml.name = items.xml.name || xml.name
@@ -391,28 +394,24 @@ export const sampleFromSchemaGeneric = (
         const { anyOf, ...itemsWithoutAnyOf } = items
 
         sampleArray.push(
-          ...items.anyOf.map((i) =>
-            sampleFromSchemaGeneric(
-              merge(i, itemsWithoutAnyOf, config),
-              config,
-              undefined,
-              respectXML
+          ...items.anyOf
+            .map((i) => merge(i, itemsWithoutAnyOf, config))
+            .filter((i) => !isUnresolvedRef(i))
+            .map((i) =>
+              sampleFromSchemaGeneric(i, config, undefined, respectXML)
             )
-          )
         )
       } else if (Array.isArray(items.oneOf)) {
         // eslint-disable-next-line no-unused-vars
         const { oneOf, ...itemsWithoutOneOf } = items
 
         sampleArray.push(
-          ...items.oneOf.map((i) =>
-            sampleFromSchemaGeneric(
-              merge(i, itemsWithoutOneOf, config),
-              config,
-              undefined,
-              respectXML
+          ...items.oneOf
+            .map((i) => merge(i, itemsWithoutOneOf, config))
+            .filter((i) => !isUnresolvedRef(i))
+            .map((i) =>
+              sampleFromSchemaGeneric(i, config, undefined, respectXML)
             )
-          )
         )
       } else if (!respectXML || (respectXML && xml.wrapped)) {
         sampleArray.push(
@@ -423,7 +422,10 @@ export const sampleFromSchemaGeneric = (
       }
     }
 
-    sampleArray = typeMap.array(schema, { sample: sampleArray })
+    // there is nothing to repeat up to minItems when only unresolved items exist
+    if (sampleArray.length > 0 || ![items, contains].some(isUnresolvedRef)) {
+      sampleArray = typeMap.array(schema, { sample: sampleArray })
+    }
     if (respectXML && xml.wrapped) {
       res[displayName] = sampleArray
       if (!isEmpty(_attr)) {
@@ -449,6 +451,9 @@ export const sampleFromSchemaGeneric = (
       if (props[propName]?.writeOnly && !includeWriteOnly) {
         continue
       }
+      if (isUnresolvedRef(props[propName])) {
+        continue
+      }
       addPropertyToResult(propName)
     }
     if (respectXML && _attr) {
@@ -466,7 +471,10 @@ export const sampleFromSchemaGeneric = (
         res.additionalProp1 = {}
       }
       propertyAddedCounter++
-    } else if (isJSONSchemaObject(additionalProperties)) {
+    } else if (
+      isJSONSchemaObject(additionalProperties) &&
+      !isUnresolvedRef(additionalProperties)
+    ) {
       const additionalProps = additionalProperties
       const additionalPropSample = sampleFromSchemaGeneric(
         additionalProps,

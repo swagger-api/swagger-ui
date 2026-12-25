@@ -76,6 +76,33 @@ const numberContracts = [
   "exclusiveMaximum"
 ]
 const stringContracts = ["minLength", "maxLength"]
+const sampleSources = [
+  "example",
+  "default",
+  "enum",
+  "type",
+  "properties",
+  "additionalProperties",
+  "items",
+]
+
+/**
+ * swagger-client leaves the $ref that closes a cycle in place. Such a schema
+ * tells nothing about its value, unless there is something to generate a
+ * sample from next to the $ref.
+ */
+const isUnresolvedRef = (schema) => {
+  if(!schema || typeof schema !== "object") {
+    return false
+  }
+  if(sampleSources.some(key => schema[key] !== undefined)) {
+    return false
+  }
+  return typeof schema.$ref === "string" ||
+    ["allOf", "oneOf", "anyOf"].some(key =>
+      Array.isArray(schema[key]) && schema[key].length > 0 && schema[key].every(isUnresolvedRef)
+    )
+}
 
 export const mergeJsonSchema = (target, source, config = {}) => {
   const merged = { ...target }
@@ -157,9 +184,9 @@ export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = und
   const hasOneOf = !usePlainValue && schema && schema.oneOf && schema.oneOf.length > 0
   const hasAnyOf = !usePlainValue && schema && schema.anyOf && schema.anyOf.length > 0
   if(!usePlainValue && (hasOneOf || hasAnyOf)) {
-    const schemaToAdd = objectify(hasOneOf
-      ? schema.oneOf[0]
-      : schema.anyOf[0]
+    const candidates = hasOneOf ? schema.oneOf : schema.anyOf
+    const schemaToAdd = objectify(
+      candidates.find(candidate => !isUnresolvedRef(candidate)) ?? candidates[0]
     )
     schema = mergeJsonSchema(schema, schemaToAdd, config)
     if(!schema.xml && schemaToAdd.xml) {
@@ -261,7 +288,7 @@ export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = und
     }
     if (schema?.minItems !== null && schema?.minItems !== undefined) {
       let i = 0
-      while (sampleArray.length < schema?.minItems) {
+      while (sampleArray.length > 0 && sampleArray.length < schema?.minItems) {
         sampleArray.push(sampleArray[i++ % sampleArray.length])
       }
     }
@@ -504,6 +531,9 @@ export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = und
       if ( props[propName] && props[propName].writeOnly && !includeWriteOnly ) {
         continue
       }
+      if ( isUnresolvedRef(props[propName]) ) {
+        continue
+      }
       addPropertyToResult(propName)
     }
     if (respectXML && _attr) {
@@ -521,7 +551,7 @@ export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = und
         res.additionalProp1 = {}
       }
       propertyAddedCounter++
-    } else if ( additionalProperties ) {
+    } else if ( additionalProperties && !isUnresolvedRef(additionalProperties) ) {
       const additionalProps = objectify(additionalProperties)
       const additionalPropSample = sampleFromSchemaGeneric(additionalProps, config, undefined, respectXML)
 
@@ -562,10 +592,18 @@ export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = und
       items.xml.name = items.xml.name || xml.name
     }
 
-    if(Array.isArray(items.anyOf)) {
-      sampleArray = items.anyOf.map(i => sampleFromSchemaGeneric(mergeJsonSchema(i, items, config), config, undefined, respectXML))
+    if(isUnresolvedRef(items)) {
+      sampleArray = []
+    } else if(Array.isArray(items.anyOf)) {
+      sampleArray = items.anyOf
+        .map(i => mergeJsonSchema(i, items, config))
+        .filter(i => !isUnresolvedRef(i))
+        .map(i => sampleFromSchemaGeneric(i, config, undefined, respectXML))
     } else if(Array.isArray(items.oneOf)) {
-      sampleArray = items.oneOf.map(i => sampleFromSchemaGeneric(mergeJsonSchema(i, items, config), config, undefined, respectXML))
+      sampleArray = items.oneOf
+        .map(i => mergeJsonSchema(i, items, config))
+        .filter(i => !isUnresolvedRef(i))
+        .map(i => sampleFromSchemaGeneric(i, config, undefined, respectXML))
     } else if(!respectXML || respectXML && xml.wrapped) {
       sampleArray = [sampleFromSchemaGeneric(items, config, undefined, respectXML)]
     } else {

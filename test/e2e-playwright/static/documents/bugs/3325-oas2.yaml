@@ -1,0 +1,27 @@
+swagger: "2.0"
+info:
+  title: "#3325: recursive schemas"
+  version: 1.0.0
+produces:
+  - application/json
+paths:
+  /node:
+    get:
+      operationId: getNode
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: "#/definitions/Node"
+definitions:
+  Node:
+    type: object
+    properties:
+      name:
+        type: string
+      parent:
+        $ref: "#/definitions/Node"
+      children:
+        type: array
+        items:
+          $ref: "#/definitions/Node"

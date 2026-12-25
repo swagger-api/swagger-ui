@@ -77,6 +77,20 @@ describe("<ObjectModel />", function() {
         expect(renderedModel.get(2).props.schema.get("name")).toEqual("a")
     })
 
+    it("renders `allOf` members that were left unresolved in OpenAPI 2.0", function() {
+      const schema = Immutable.fromJS({
+        allOf: [
+          { $ref: "#/definitions/Base" },
+          { type: "object", properties: { id: { type: "integer" } } },
+        ],
+      })
+      const wrapper = shallow(<ObjectModel {...props} schema={schema}/>)
+      const renderedModel = wrapper.find(Model)
+      expect(renderedModel.length).toEqual(2)
+      expect(renderedModel.get(0).props.schema).toBe(schema.getIn(["allOf", 0]))
+      expect(renderedModel.get(1).props.schema).toBe(schema.getIn(["allOf", 1]))
+    })
+
     it("doesn't render `nullable` for model when it absent", function() {
       const wrapper = shallow(<ObjectModel {...props}/>)
       const renderProperties = wrapper.find(Property)
