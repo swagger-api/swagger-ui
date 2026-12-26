@@ -206,7 +206,9 @@ Parameter name | Docker variable | Description
         <td><code>Boolean=false</code>. When enabled, sanitizer will leave
             <code>style</code>, <code>class</code> and <code>data-*</code>
             attributes untouched on all HTML Elements declared inside markdown
-            strings. This parameter is <strong>Deprecated</strong> and will be
+            strings. Parameter descriptions support Markdown, but enum values,
+            defaults and examples in the parameter list are displayed literally.
+            This parameter is <strong>Deprecated</strong> and will be
             removed in <code>4.0.0</code>.
         </td>
     </tr>
