@@ -6,6 +6,8 @@ import { List, fromJS } from "immutable"
 import { render } from "enzyme"
 
 import ParameterRow from "core/components/parameter-row"
+import Markdown from "core/components/providers/markdown"
+import { Markdown as OAS3Markdown } from "core/plugins/oas3/wrap-components/markdown.jsx"
 import { getSchemaObjectTypeLabel } from "core/plugins/json-schema-5/fn"
 import {
   memoizedSampleFromSchema,
@@ -49,6 +51,41 @@ describe("<ParameterRow/>", () => {
       pathMethod: [],
     }
   }
+
+  it.each([
+    [false, Markdown],
+    [true, OAS3Markdown],
+  ])(
+    "renders parameter values literally and descriptions as Markdown (isOAS3: %s)",
+    (isOAS3, MarkdownComponent) => {
+      const schema = {
+        type: "string",
+        enum: ["*/*", "text/plain"],
+        default: "**plain**",
+      }
+      const param = fromJS({
+        name: "accept",
+        in: "query",
+        description: "Choose **one**",
+        example: "_sample_",
+        ...(isOAS3 ? { schema } : schema),
+      })
+      const props = createProps({ param, isOAS3 })
+      props.getComponent = (name) =>
+        name === "Markdown" ? MarkdownComponent : "div"
+      props.onChange = jest.fn()
+      const wrapper = render(<ParameterRow {...props} />)
+
+      expect(wrapper.find(".parameter__enum").text()).toContain(
+        "*/*, text/plain"
+      )
+      expect(wrapper.find(".parameter__default").text()).toContain("**plain**")
+      expect(wrapper.find(".parameters-col_description").text()).toContain(
+        "_sample_"
+      )
+      expect(wrapper.find("strong").text()).toEqual("one")
+    }
+  )
 
   it("Can render Swagger 2 parameter type with format", () => {
     const param = fromJS({
