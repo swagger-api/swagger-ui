@@ -124,7 +124,13 @@ export default class ParamBody extends PureComponent {
       <div className="body-param" data-param-name={param.get("name")} data-param-in={param.get("in")}>
         {
           isEditBox && isExecute
-            ? <TextArea className={ "body-param__text" + ( errors.count() ? " invalid" : "")} value={value} onChange={ this.handleOnChange }/>
+            ? <TextArea
+                className={ "body-param__text" + ( errors.count() ? " invalid" : "")}
+                aria-label={param.get("name")}
+                aria-required={param.get("required") || undefined}
+                value={value}
+                onChange={ this.handleOnChange }
+              />
             : (value && <HighlightCode className="body-param__example" language={ language }>{value}</HighlightCode>)
         }
         <div className="body-param-options">

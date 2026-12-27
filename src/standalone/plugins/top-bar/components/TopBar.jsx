@@ -144,6 +144,7 @@ class TopBar extends React.Component {
       formOnSubmit = this.downloadUrl
       control.push(
         <input
+          aria-label="API definition URL"
           className={classNames.join(" ")}
           type="text"
           onChange={this.onUrlChange}

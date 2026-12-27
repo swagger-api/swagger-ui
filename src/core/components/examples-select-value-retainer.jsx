@@ -42,6 +42,7 @@ export default class ExamplesSelectValueRetainer extends React.PureComponent {
     currentKey: PropTypes.string,
     currentNamespace: PropTypes.string,
     setRetainRequestBodyValueFlag: PropTypes.func.isRequired,
+    ariaLabel: PropTypes.string,
     // (also proxies props for Examples)
   }
 
@@ -225,6 +226,7 @@ export default class ExamplesSelectValueRetainer extends React.PureComponent {
       currentKey,
       getComponent,
       userHasEditedBody,
+      ariaLabel,
     } = this.props
     const {
       lastDownstreamValue,
@@ -236,6 +238,7 @@ export default class ExamplesSelectValueRetainer extends React.PureComponent {
 
     return (
       <ExamplesSelect
+        ariaLabel={ariaLabel}
         examples={examples}
         currentExampleKey={currentKey}
         onSelect={this._onExamplesSelect}

@@ -393,6 +393,7 @@ export default class ParameterRow extends Component {
             isOAS3 && param.get("examples") ? (
               <section className="parameter-controls">
                 <ExamplesSelectValueRetainer
+                  ariaLabel={`Examples for ${param.get("name")}`}
                   examples={param.get("examples")}
                   onSelect={this._onExampleSelect}
                   updateValue={this.onExampleValueUpdate}
@@ -437,6 +438,7 @@ export default class ParameterRow extends Component {
           {
             !bodyParam && isExecute && param.get("allowEmptyValue") ?
             <ParameterIncludeEmpty
+              ariaLabel={`Send empty value for ${param.get("name")}`}
               onChange={this.onChangeIncludeEmpty}
               isIncluded={specSelectors.parameterInclusionSettingFor(pathMethod, param.get("name"), param.get("in"))}
               isDisabled={!isEmptyValue(value)} />

@@ -79,6 +79,7 @@ const RequestBody = ({
   const { showCommonExtensions } = getConfigs()
 
   const requestBodyDescription = requestBody?.get("description") ?? null
+  const requestBodyRequired = requestBody?.get("required") || undefined
   const requestBodyContent = requestBody?.get("content") ?? new OrderedMap()
   contentType = contentType || requestBodyContent.keySeq().first() || ""
 
@@ -119,7 +120,12 @@ const RequestBody = ({
       </i>
     }
 
-    return <Input type={"file"} onChange={handleFile} />
+    return <Input
+      type={"file"}
+      aria-label="Request body"
+      aria-required={requestBodyRequired}
+      onChange={handleFile}
+    />
   }
 
 
@@ -235,6 +241,7 @@ const RequestBody = ({
                   }
                   {required ? null : (
                     <ParameterIncludeEmpty
+                      ariaLabel={`Send empty value for ${key}`}
                       onChange={(value) => onChangeIncludeEmpty(key, value)}
                       isIncluded={included}
                       isIncludedOptions={setIsIncludedOptions(key)}
@@ -266,6 +273,7 @@ const RequestBody = ({
       value={requestBodyValue}
       errors={requestBodyErrors}
       defaultValue={sampleRequestBody}
+      required={requestBodyRequired}
       onChange={onChange}
       getComponent={getComponent}
     /> : <HighlightCode className="body-param__example" language={language}>
@@ -279,6 +287,7 @@ const RequestBody = ({
     {
       sampleForMediaType ? (
         <ExamplesSelectValueRetainer
+            ariaLabel="Examples for request body"
             userHasEditedBody={userHasEditedBody}
             examples={sampleForMediaType}
             currentKey={activeExamplesKey}

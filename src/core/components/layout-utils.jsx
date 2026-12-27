@@ -138,6 +138,8 @@ export class Select extends React.Component {
     allowEmptyValue: PropTypes.bool,
     className: PropTypes.string,
     disabled: PropTypes.bool,
+    "aria-label": PropTypes.string,
+    "aria-required": PropTypes.bool,
   }
 
   static defaultProps = {
@@ -195,7 +197,15 @@ export class Select extends React.Component {
     let value = this.state.value?.toJS?.() || this.state.value
 
     return (
-      <select className={this.props.className} multiple={ multiple } value={value} onChange={ this.onChange } disabled={disabled} >
+      <select
+        aria-label={this.props["aria-label"]}
+        aria-required={this.props["aria-required"]}
+        className={this.props.className}
+        multiple={ multiple }
+        value={value}
+        onChange={ this.onChange }
+        disabled={disabled}
+      >
         { allowEmptyValue ? <option value="">--</option> : null }
         {
           allowedValues.map(function (item, key) {

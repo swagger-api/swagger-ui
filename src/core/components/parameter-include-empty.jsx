@@ -10,6 +10,7 @@ const ParameterIncludeEmptyPropTypes = {
   isDisabled: PropTypes.bool.isRequired,
   isIncludedOptions: PropTypes.object,
   onChange: PropTypes.func.isRequired,
+  ariaLabel: PropTypes.string,
 }
 
 const ParameterIncludeEmptyDefaultProps = {
@@ -34,19 +35,18 @@ export default class ParameterIncludeEmpty extends Component {
   }
 
   render() {
-    let { isIncluded, isDisabled } = this.props
+    let { isIncluded, isDisabled, ariaLabel } = this.props
 
     return (
       <div>
-        <label 
-          htmlFor="include_empty_value" 
+        <label
           className={cx("parameter__empty_value_toggle", {
             "disabled": isDisabled
           })}
         >
-          <input 
-            id="include_empty_value"
-            type="checkbox" 
+          <input
+            type="checkbox"
+            aria-label={ariaLabel}
             disabled={isDisabled}
             checked={!isDisabled && isIncluded}
             onChange={this.onCheckboxChange} 

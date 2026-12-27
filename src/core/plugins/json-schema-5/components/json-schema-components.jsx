@@ -19,6 +19,8 @@ const JsonSchemaPropShape = {
   dispatchInitialValue: PropTypes.bool,
   description: PropTypes.any,
   disabled: PropTypes.bool,
+  ariaLabel: PropTypes.string,
+  ariaRequired: PropTypes.bool,
 }
 
 const JsonSchemaDefaultProps = {
@@ -45,7 +47,7 @@ export class JsonSchemaForm extends Component {
   }
 
   render() {
-    let { schema, errors, value, onChange, getComponent, fn, disabled } = this.props
+    let { schema, errors, value, onChange, getComponent, fn, disabled, required, description, ariaLabel } = this.props
     const format = schema && schema.get ? schema.get("format") : null
     const type = schema && schema.get ? schema.get("type") : null
     const objectType = fn.getSchemaObjectType(schema)
@@ -65,7 +67,20 @@ export class JsonSchemaForm extends Component {
       Comp = getComponent("JsonSchema_string")
     }
 
-    return <Comp { ...this.props } errors={errors} fn={fn} getComponent={getComponent} value={value} onChange={onChange} schema={schema} disabled={disabled}/>
+    return (
+      <Comp
+        { ...this.props }
+        errors={errors}
+        fn={fn}
+        getComponent={getComponent}
+        value={value}
+        onChange={onChange}
+        schema={schema}
+        disabled={disabled}
+        ariaLabel={ariaLabel || description}
+        ariaRequired={required || undefined}
+      />
+    )
   }
 }
 
@@ -78,7 +93,7 @@ export class JsonSchema_string extends Component {
   }
   onEnumChange = (val) => this.props.onChange(val)
   render() {
-    let { getComponent, value, schema, errors, required, description, disabled } = this.props
+    let { getComponent, value, schema, errors, required, description, disabled, ariaLabel, ariaRequired } = this.props
     const enumValue = schema && schema.get ? schema.get("enum") : null
     const format = schema && schema.get ? schema.get("format") : null
     const type = schema && schema.get ? schema.get("type") : null
@@ -95,6 +110,8 @@ export class JsonSchema_string extends Component {
       const Select = getComponent("Select")
       return (<Select className={ errors.length ? "invalid" : ""}
                       title={ errors.length ? errors : ""}
+                      aria-label={ariaLabel}
+                      aria-required={ariaRequired}
                       allowedValues={ [...enumValue] }
                       value={ value }
                       allowEmptyValue={ !required }
@@ -109,6 +126,8 @@ export class JsonSchema_string extends Component {
         <Input type="file"
           className={errors.length ? "invalid" : ""}
           title={errors.length ? errors : ""}
+          aria-label={ariaLabel}
+          aria-required={ariaRequired}
           onChange={this.onChange}
           disabled={isDisabled} />
       )
@@ -119,6 +138,8 @@ export class JsonSchema_string extends Component {
           type={format && format === "password" ? "password" : "text"}
           className={errors.length ? "invalid" : ""}
           title={errors.length ? errors : ""}
+          aria-label={ariaLabel}
+          aria-required={ariaRequired}
           value={value}
           minLength={0}
           debounceTimeout={350}
@@ -182,7 +203,7 @@ export class JsonSchema_array extends PureComponent {
   }
 
   render() {
-    let { getComponent, required, schema, errors, fn, disabled } = this.props
+    let { getComponent, required, schema, errors, fn, disabled, ariaLabel, ariaRequired } = this.props
 
     errors = errors.toJS ? errors.toJS() : Array.isArray(errors) ? errors : []
     const arrayErrors = errors.filter(e => typeof e === "string")
@@ -220,6 +241,8 @@ export class JsonSchema_array extends PureComponent {
       const Select = getComponent("Select")
       return (<Select className={ errors.length ? "invalid" : ""}
                       title={ errors.length ? errors : ""}
+                      aria-label={ariaLabel}
+                      aria-required={ariaRequired}
                       multiple={ true }
                       value={ value }
                       disabled={disabled}
@@ -229,14 +252,19 @@ export class JsonSchema_array extends PureComponent {
     }
 
     const Button = getComponent("Button")
+    // `aria-required` is not allowed on groups, so the name has to say it
+    const groupLabel = ariaLabel && ariaRequired ? `${ariaLabel} (required)` : ariaLabel
+    // a read-only array without items has nothing to group
+    const groupProps = shouldRenderValue || !disabled ? { role: "group", "aria-label": groupLabel } : {}
     return (
-      <div className="json-schema-array">
+      <div className="json-schema-array" {...groupProps}>
         {shouldRenderValue ?
           (value.map((item, i) => {
             const itemErrors = fromJS([
               ...errors.filter((err) => err.index === i)
               .map(e => e.error)
             ])
+            const itemLabel = ariaLabel ? `${ariaLabel} item ${i + 1}` : `Item ${i + 1}`
             return (
               <div key={i} className="json-schema-form-item">
                 {
@@ -247,6 +275,7 @@ export class JsonSchema_array extends PureComponent {
                     disabled={disabled}
                     errors={itemErrors}
                     getComponent={getComponent}
+                    ariaLabel={itemLabel}
                     />
                     : isArrayItemText ?
                       <JsonSchemaArrayItemText
@@ -254,6 +283,7 @@ export class JsonSchema_array extends PureComponent {
                         onChange={(val) => this.onItemChange(val, i)}
                         disabled={disabled}
                         errors={itemErrors}
+                        ariaLabel={itemLabel}
                       />
                       : <ArrayItemsComponent {...this.props}
                         value={item}
@@ -263,6 +293,8 @@ export class JsonSchema_array extends PureComponent {
                         schema={schemaItemsSchema}
                         getComponent={getComponent}
                         fn={fn}
+                        ariaLabel={itemLabel}
+                        ariaRequired={undefined}
                       />
                 }
                 {!disabled ? (
@@ -302,7 +334,7 @@ export class JsonSchemaArrayItemText extends Component {
   }
 
   render() {
-    let { value, errors, description, disabled } = this.props
+    let { value, errors, description, disabled, ariaLabel } = this.props
     if (!value) {
       value = "" // value should not be null
     } else if (isImmutable(value) || typeof value === "object") {
@@ -315,6 +347,7 @@ export class JsonSchemaArrayItemText extends Component {
       type={"text"}
       className={errors.length ? "invalid" : ""}
       title={errors.length ? errors : ""}
+      aria-label={ariaLabel}
       value={value}
       minLength={0}
       debounceTimeout={350}
@@ -334,13 +367,14 @@ export class JsonSchemaArrayItemFile extends Component {
   }
 
   render() {
-    let { getComponent, errors, disabled } = this.props
+    let { getComponent, errors, disabled, ariaLabel } = this.props
     const Input = getComponent("Input")
     const isDisabled = disabled || !("FormData" in window)
 
     return (<Input type="file"
       className={errors.length ? "invalid" : ""}
       title={errors.length ? errors : ""}
+      aria-label={ariaLabel}
       onChange={this.onFileChange}
       disabled={isDisabled} />)
   }
@@ -352,7 +386,7 @@ export class JsonSchema_boolean extends Component {
 
   onEnumChange = (val) => this.props.onChange(val)
   render() {
-    let { getComponent, value, errors, schema, required, disabled } = this.props
+    let { getComponent, value, errors, schema, required, disabled, ariaLabel, ariaRequired } = this.props
     errors = errors.toJS ? errors.toJS() : []
     let enumValue = schema && schema.get ? schema.get("enum") : null
     let allowEmptyValue = !enumValue || !required
@@ -361,6 +395,8 @@ export class JsonSchema_boolean extends Component {
 
     return (<Select className={ errors.length ? "invalid" : ""}
                     title={ errors.length ? errors : ""}
+                    aria-label={ariaLabel}
+                    aria-required={ariaRequired}
                     value={ String(value) }
                     disabled={ disabled }
                     allowedValues={ enumValue ? [...enumValue] : booleanValue }
@@ -417,7 +453,9 @@ export class JsonSchema_object extends PureComponent {
       getComponent,
       value,
       errors,
-      disabled
+      disabled,
+      ariaLabel,
+      ariaRequired,
     } = this.props
 
     const TextArea = getComponent("TextArea")
@@ -428,6 +466,8 @@ export class JsonSchema_object extends PureComponent {
         <TextArea
           className={cx({ invalid: errors.length })}
           title={ errors.length ? stringifyObjectErrors(errors).join(", ") : ""}
+          aria-label={ariaLabel}
+          aria-required={ariaRequired}
           value={stringify(value)}
           disabled={disabled}
           onChange={ this.handleOnChange }/>

@@ -144,6 +144,8 @@ export const DateTimeSwaggerPlugin = {
 };
 ```
 
+These components also receive `ariaLabel` (the name of the parameter or property) and `ariaRequired` props. Pass them to your input as `aria-label` and `aria-required`, so that screen readers can announce the field.
+
 ### Request Snippets
 
 SwaggerUI can be configured with the `requestSnippetsEnabled: true` option to activate Request Snippets.  
