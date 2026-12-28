@@ -402,7 +402,14 @@ export const validateMinLength = (val, min) => {
 }
 
 export const validatePattern = (val, rxPattern) => {
-  var patt = new RegExp(rxPattern)
+  // \p{...} and \P{...} only work with the "u" flag
+  const hasPropertyEscape = /(?:^|[^\\])(?:\\\\)*\\[pP]\{/.test(rxPattern)
+  let patt
+  try {
+    patt = new RegExp(rxPattern, hasPropertyEscape ? "u" : "")
+  } catch {
+    patt = new RegExp(rxPattern)
+  }
   if (!patt.test(val)) {
     return "Value must follow pattern " + rxPattern
   }

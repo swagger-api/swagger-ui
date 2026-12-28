@@ -337,6 +337,32 @@ describe("utils", () => {
       expect(validatePattern("123", rxPattern)).toEqual(errorMessage)
     })
 
+    it("supports unicode property escapes", () => {
+      const unicodePattern = "^[\\p{L} ]+$"
+
+      expect(validatePattern("José Nuñez", unicodePattern)).toBeFalsy()
+      expect(validatePattern("123", unicodePattern)).toEqual(
+        "Value must follow pattern " + unicodePattern
+      )
+    })
+
+    it("keeps matching surrogate pairs in patterns without property escapes", () => {
+      const surrogatePair = "[\\uD83C-\\uD83E][\\uDC00-\\uDFFF]"
+
+      expect(validatePattern("😀", `^${surrogatePair}$`)).toBeFalsy()
+      // an escaped backslash followed by "p{1}" is not a property escape
+      expect(validatePattern("\\p😀", `^\\\\p{1}${surrogatePair}$`)).toBeFalsy()
+    })
+
+    it("falls back when a pattern with property escapes is not valid in unicode mode", () => {
+      const legacyPattern = "^[\\p{L}\\_]+$"
+
+      expect(validatePattern("p{L}_", legacyPattern)).toBeFalsy()
+      expect(validatePattern("José", legacyPattern)).toEqual(
+        "Value must follow pattern " + legacyPattern
+      )
+    })
+
     it("fails gracefully when an invalid regex value is passed", () => {
       expect(() => validatePattern("aValue", "---")).not.toThrow()
       expect(() => validatePattern("aValue", 1234)).not.toThrow()
@@ -382,6 +408,25 @@ describe("utils", () => {
       // OAS3 version, using `schema` sub-object
       assertValidateOas3ParamWithSchema(param, value, expectedError)
     }
+
+    it("validates unicode patterns in OAS3 parameters and their array items", () => {
+      const pattern = "^\\p{L}+$"
+      const error = "Value must follow pattern " + pattern
+      const stringParam = fromJS({
+        required: true,
+        schema: { type: "string", pattern }
+      })
+      const arrayParam = fromJS({
+        required: true,
+        schema: { type: "array", items: { type: "string", pattern } }
+      })
+
+      expect(validateParam(stringParam, "José", { isOAS3: true })).toEqual([])
+      expect(validateParam(stringParam, "123", { isOAS3: true })).toEqual([error])
+      expect(validateParam(arrayParam, ["José", "123"], { isOAS3: true })).toEqual([
+        { index: 1, error }
+      ])
+    })
 
     it("should check the isOAS3 flag when validating parameters", () => {
       // This should "skip" validation because there is no `schema` property
