@@ -84,6 +84,7 @@ const makeProps = (overrides = {}) => ({
   oas3Selectors: { selectedServer: () => "" },
   layoutSelectors: {
     isShown: jest.fn(() => true),
+    currentFilter: jest.fn(() => false),
     getScrollToVirtualizedOperation: jest.fn(() => null),
   },
   layoutActions: {
@@ -192,19 +193,28 @@ describe("<Operations/>", function () {
     )
   })
 
-  it("renders 'No operations defined in spec!' when taggedOps is empty", function () {
-    const props = makeProps({
-      specSelectors: {
-        taggedOperations: () => OrderedMap(),
-        validOperationMethods: () => ["get"],
-        url: () => "",
-      },
-    })
+  it.each([
+    [false, "No operations defined in spec!"],
+    [true, "No operations defined in spec!"],
+    ["", "No operations defined in spec!"],
+    ["unknown", "No operations match the filter."],
+  ])(
+    "explains why there are no operations when the filter is %p",
+    (filter, message) => {
+      const props = makeProps({
+        specSelectors: {
+          taggedOperations: () => OrderedMap(),
+          validOperationMethods: () => ["get"],
+          url: () => "",
+        },
+      })
+      props.layoutSelectors.currentFilter.mockReturnValue(filter)
 
-    const wrapper = mount(<Operations {...props} />)
+      const wrapper = mount(<Operations {...props} />)
 
-    expect(wrapper.text()).toContain("No operations defined in spec!")
-  })
+      expect(wrapper.text()).toEqual(message)
+    }
+  )
 
   it("uses non-virtualized path when item count is below threshold", function () {
     const wrapper = mount(<Operations {...makeProps()} />)

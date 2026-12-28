@@ -41,9 +41,12 @@ test.describe("Filter: search by tag and operation", () => {
       await expect(page.locator("#operations-store-deleteOrder")).toBeVisible()
     })
 
-    test("shows nothing when there is no match", async ({ page }) => {
+    test("explains that nothing matches the filter", async ({ page }) => {
       await page.locator(".operation-filter-input").fill("doesnotexist")
       await expect(page.locator(".opblock")).toHaveCount(0)
+      await expect(
+        page.getByText("No operations match the filter.")
+      ).toBeVisible()
     })
   })
 
