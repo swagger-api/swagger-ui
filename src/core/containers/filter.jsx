@@ -33,7 +33,7 @@ export default class FilterContainer extends React.Component {
         {filter === false ? null :
           <div className="filter-container">
             <Col className="filter wrapper" mobile={12}>
-              <DebounceInput className={classNames.join(" ")} placeholder="Filter by tag or path" type="text"
+              <DebounceInput className={classNames.join(" ")} placeholder="Filter by tag, path, method, summary or operation ID" type="text"
                      debounceTimeout={250} onChange={this.onFilterChange} value={typeof filter === "string" ? filter : ""}
                      disabled={isLoading}/>
             </Col>

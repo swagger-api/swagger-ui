@@ -29,19 +29,19 @@ test.describe("#6276: Query parameter filter=true is filtering by the value 'tru
       await expect(page.locator(".opblock-tag[data-tag='user']")).toBeAttached()
     })
   })
-  test.describe("With filter=pet", () => {
-    test("should display the filter bar and only show the operations tagged with pet", async ({
+  test.describe("With filter=user", () => {
+    test("should display the filter bar and only show the operations tagged with user", async ({
       page,
     }) => {
-      await page.goto("/?url=/documents/petstore.swagger.yaml&filter=pet")
+      await page.goto("/?url=/documents/petstore.swagger.yaml&filter=user")
       const filterInput = page.locator(".operation-filter-input")
       await expect(filterInput).toBeAttached()
-      await expect(filterInput).toHaveValue("pet")
-      await expect(page.locator(".opblock-tag[data-tag='pet']")).toBeAttached()
+      await expect(filterInput).toHaveValue("user")
+      await expect(page.locator(".opblock-tag[data-tag='user']")).toBeAttached()
       await expect(page.locator(".opblock-tag[data-tag='store']")).toHaveCount(
         0
       )
-      await expect(page.locator(".opblock-tag[data-tag='user']")).toHaveCount(0)
+      await expect(page.locator(".opblock-tag[data-tag='pet']")).toHaveCount(0)
     })
   })
 })

@@ -122,9 +122,11 @@ Parameter name | Docker variable | Description
             operations that are shown. Can be Boolean to enable or disable, or a
             string, in which case filtering will be enabled using that string as
             the filter expression. Filtering is case-insensitive and matches the
-            filter expression anywhere inside the tag name or the operation
-            path. A tag whose name matches is shown with all of its operations;
-            otherwise only the operations whose path matches are shown, under
+            filter expression anywhere inside the tag name or the path,
+            summary or operationId of an operation. A complete HTTP method,
+            optionally followed by the beginning of a path (e.g. "get /pets"),
+            matches as well. A tag whose name matches is shown with all of its
+            operations; otherwise only the matching operations are shown, under
             their tags.
         </td>
     </tr>
