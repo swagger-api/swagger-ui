@@ -113,6 +113,24 @@
   }
 }
 
+.responses-control {
+  all: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  cursor: pointer;
+
+  &:focus {
+    outline: auto;
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
 .expand-methods,
 .expand-operation {
   border: none;
@@ -217,6 +235,7 @@ button {
   .expand-operation svg path,
   .opblock-control-arrow svg path,
   .models-control svg path,
+  .responses-control svg path,
   .close-modal svg path,
   .btn.authorize svg path,
   .json-schema-2020-12-accordion svg path {

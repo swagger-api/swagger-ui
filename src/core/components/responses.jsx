@@ -20,6 +20,8 @@ export default class Responses extends React.Component {
     specActions: PropTypes.object.isRequired,
     oas3Actions: PropTypes.object.isRequired,
     oas3Selectors: PropTypes.object.isRequired,
+    layoutSelectors: PropTypes.object.isRequired,
+    layoutActions: PropTypes.object.isRequired,
     specPath: ImPropTypes.list.isRequired,
     fn: PropTypes.object.isRequired
   }
@@ -58,6 +60,17 @@ export default class Responses extends React.Component {
     }
   }
 
+  // Once there is a server response, the documented responses are collapsed until the user expands them.
+  areDocumentedResponsesShown = () => {
+    const { layoutSelectors, specPath, tryItOutResponse } = this.props
+    return !tryItOutResponse || layoutSelectors.isShown(specPath.toJS(), false)
+  }
+
+  toggleDocumentedResponses = () => {
+    const { layoutActions, specPath } = this.props
+    layoutActions.show(specPath.toJS(), !this.areDocumentedResponsesShown())
+  }
+
   render() {
     let {
       responses,
@@ -79,6 +92,8 @@ export default class Responses extends React.Component {
     const ContentType = getComponent( "contentType" )
     const LiveResponse = getComponent( "liveResponse" )
     const Response = getComponent( "response" )
+    const ArrowUpIcon = getComponent("ArrowUpIcon")
+    const ArrowDownIcon = getComponent("ArrowDownIcon")
 
     let produces = this.props.produces && this.props.produces.size ? this.props.produces : Responses.defaultProps.produces
 
@@ -90,6 +105,8 @@ export default class Responses extends React.Component {
     const nonExtensionResponses = responses.filter((_, key) => !isExtension(key))
     const regionId = createHtmlReadyId(`${method}${path}_responses`)
     const controlId = `${regionId}_select`
+    const documentedResponsesId = `${regionId}_documented`
+    const isShown = this.areDocumentedResponsesShown()
 
     return (!nonExtensionResponses || !nonExtensionResponses.size) ? null : (
       <div className="responses-wrapper">
@@ -111,7 +128,17 @@ export default class Responses extends React.Component {
                               </div>
         }
         <div className="opblock-section-header">
-          <h4>Responses</h4>
+          <h4>
+            { !tryItOutResponse ? "Responses"
+                                : <button type="button"
+                                          className="responses-control"
+                                          aria-expanded={ isShown }
+                                          aria-controls={ documentedResponsesId }
+                                          onClick={ this.toggleDocumentedResponses }>
+                                    <span>Responses</span>
+                                    { isShown ? <ArrowUpIcon /> : <ArrowDownIcon /> }
+                                  </button> }
+          </h4>
             { specSelectors.isOAS3() ? null : <label htmlFor={controlId}>
               <span>Response content type</span>
               <ContentType value={producesValue}
@@ -123,7 +150,7 @@ export default class Responses extends React.Component {
                          onChange={this.onChangeProducesWrapper} />
                      </label> }
         </div>
-        <div className="responses-inner">
+        <div className="responses-inner" id={documentedResponsesId} hidden={!isShown}>
           <table aria-live="polite" className="responses-table" id={regionId} role="region">
             <thead>
               <tr className="responses-header">
