@@ -93,6 +93,23 @@ export default class Responses extends React.Component {
 
     return (!nonExtensionResponses || !nonExtensionResponses.size) ? null : (
       <div className="responses-wrapper">
+        {
+          !tryItOutResponse ? null
+                            : <div className="server-response">
+                                <div className="opblock-section-header">
+                                  <h4>Server response</h4>
+                                </div>
+                                <div className="responses-inner">
+                                  <LiveResponse response={ tryItOutResponse }
+                                                getComponent={ getComponent }
+                                                getConfigs={ getConfigs }
+                                                specSelectors={ specSelectors }
+                                                path={ this.props.path }
+                                                method={ this.props.method }
+                                                displayRequestDuration={ displayRequestDuration } />
+                                </div>
+                              </div>
+        }
         <div className="opblock-section-header">
           <h4>Responses</h4>
             { specSelectors.isOAS3() ? null : <label htmlFor={controlId}>
@@ -107,21 +124,6 @@ export default class Responses extends React.Component {
                      </label> }
         </div>
         <div className="responses-inner">
-          {
-            !tryItOutResponse ? null
-                              : <div>
-                                  <LiveResponse response={ tryItOutResponse }
-                                                getComponent={ getComponent }
-                                                getConfigs={ getConfigs }
-                                                specSelectors={ specSelectors }
-                                                path={ this.props.path }
-                                                method={ this.props.method }
-                                                displayRequestDuration={ displayRequestDuration } />
-                                  <h4>Responses</h4>
-                                </div>
-
-          }
-
           <table aria-live="polite" className="responses-table" id={regionId} role="region">
             <thead>
               <tr className="responses-header">
