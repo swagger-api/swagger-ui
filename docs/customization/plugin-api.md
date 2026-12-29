@@ -188,7 +188,7 @@ class HelloWorldClass extends React.Component {
 const MyComponentPlugin = function(system) {
   return {
     components: {
-      HelloWorldClass: HelloWorldClass
+      HelloWorldClass: HelloWorldClass,
       // components can just be functions, these are called "stateless components"
       HelloWorldStateless: () => <h1>Hello World!</h1>,
     }
