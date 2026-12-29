@@ -1,5 +1,5 @@
 import { fromJS } from "immutable"
-import { definitions } from "core/plugins/oas3/spec-extensions/wrap-selectors"
+import { definitions, findDefinition } from "core/plugins/oas3/spec-extensions/wrap-selectors"
 
 describe("oas3 plugin - spec extensions - wrapSelectors", function(){
 
@@ -95,4 +95,45 @@ describe("oas3 plugin - spec extensions - wrapSelectors", function(){
     })
   })
 
+  describe("findDefinition", function () {
+    const makeSystem = (isOAS3, findSchema = () => null) => {
+      const system = {
+        getSystem: () => system,
+        specSelectors: {
+          findSchema,
+          isOAS3: () => isOAS3,
+        },
+      }
+      return system
+    }
+
+    it("should look up the schema by name in OpenAPI 3.x", () => {
+      const schema = fromJS({ type: "object" })
+      const oriSelector = jest.fn()
+      const findSchema = jest.fn(() => schema)
+
+      const res = findDefinition(oriSelector, makeSystem(true, findSchema))(
+        fromJS({}),
+        "Node"
+      )
+
+      expect(res).toBe(schema)
+      expect(findSchema).toHaveBeenCalledWith("Node")
+      expect(oriSelector).not.toHaveBeenCalled()
+    })
+
+    it("should pass only the name to the original selector in OpenAPI 2.0", () => {
+      const schema = fromJS({ type: "object" })
+      // the original selector is already bound to the state
+      const oriSelector = jest.fn((name) => (name === "Node" ? schema : null))
+
+      const res = findDefinition(oriSelector, makeSystem(false))(
+        fromJS({}),
+        "Node"
+      )
+
+      expect(res).toBe(schema)
+      expect(oriSelector).toHaveBeenCalledWith("Node")
+    })
+  })
 })

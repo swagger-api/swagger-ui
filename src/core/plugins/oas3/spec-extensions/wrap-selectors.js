@@ -14,11 +14,12 @@ const map = Map()
 
 function onlyOAS3(selector) {
   return (ori, system) =>
-    (...args) => {
+    (state, ...args) => {
       if (system.getSystem().specSelectors.isOAS3()) {
-        const result = selector(...args)
+        const result = selector(state, ...args)
         return typeof result === "function" ? result(system) : result
       } else {
+        // the original selector is already bound to the state
         return ori(...args)
       }
     }

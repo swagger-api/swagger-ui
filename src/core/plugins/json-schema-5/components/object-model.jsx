@@ -112,7 +112,7 @@ export default class ObjectModel extends Component {
       </span>
     )
 
-    const allOf = specSelectors.isOAS3() ? schema.get("allOf") : null
+    const allOf = schema.get("allOf")
     const anyOf = specSelectors.isOAS3() ? schema.get("anyOf") : null
     const oneOf = specSelectors.isOAS3() ? schema.get("oneOf") : null
     const not = specSelectors.isOAS3() ? schema.get("not") : null

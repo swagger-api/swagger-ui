@@ -681,6 +681,100 @@ describe("sampleFromSchema", () => {
     })
   })
 
+  describe("unresolved (circular) $ref", () => {
+    // swagger-client leaves the $ref that closes a cycle in place
+    const $ref = "https://example.com/openapi.json#/components/schemas/Node"
+
+    it("should end the recursion instead of generating a string", () => {
+      const definition = {
+        type: "object",
+        properties: {
+          name: { type: "string" },
+          parent: { $ref },
+          children: { type: "array", items: { $ref } },
+          byName: { type: "object", additionalProperties: { $ref } },
+        },
+      }
+
+      expect(sampleFromSchema(definition)).toStrictEqual({
+        name: "string",
+        children: [],
+        byName: {},
+      })
+    })
+
+    it("should not pad an array of unresolved items to minItems", () => {
+      const definition = { type: "array", minItems: 2, items: { $ref } }
+
+      expect(sampleFromSchema(definition)).toStrictEqual([])
+    })
+
+    it("should use the first resolved member of oneOf and anyOf", () => {
+      const definition = {
+        type: "object",
+        properties: {
+          one: { oneOf: [{ $ref }, { type: "integer" }] },
+          any: { anyOf: [{ $ref }, { type: "integer" }] },
+          onlyRef: { anyOf: [{ $ref }], description: "parent" },
+          list: {
+            type: "array",
+            items: { anyOf: [{ $ref }, { type: "integer" }] },
+          },
+          refList: { type: "array", items: { oneOf: [{ $ref }] } },
+        },
+      }
+
+      expect(sampleFromSchema(definition)).toStrictEqual({
+        one: 0,
+        any: 0,
+        list: [0],
+        refList: [],
+      })
+    })
+
+    it("should keep items that are described next to oneOf and anyOf", () => {
+      const definition = {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { id: { type: "integer" } },
+          anyOf: [{ $ref }],
+        },
+      }
+
+      expect(sampleFromSchema(definition)).toStrictEqual([{ id: 0 }])
+    })
+
+    it("should still use what is defined next to the $ref", () => {
+      const definition = {
+        type: "object",
+        properties: {
+          withExample: { $ref, example: { name: "root" } },
+          withDefault: { $ref, default: null },
+          merged: { $ref, properties: { id: { type: "integer" } } },
+        },
+      }
+
+      expect(sampleFromSchema(definition)).toStrictEqual({
+        withExample: { name: "root" },
+        withDefault: null,
+        merged: { id: 0 },
+      })
+    })
+
+    it("should use the example of a schema with an unresolved $ref", () => {
+      const definition = {
+        type: "object",
+        properties: { child: { $ref } },
+        example: { child: { child: {} } },
+      }
+
+      expect(sampleFromSchema(definition)).toStrictEqual({
+        child: { child: {} },
+      })
+    })
+  })
+
   describe("discriminator mapping example", () => {
     it("returns an example where discriminated field is equal to mapping value", () => {
       let definition = {
@@ -2542,6 +2636,39 @@ describe("createXMLExample", function () {
 </probe>`
 
     expect(sut(definition)).toEqual(expected)
+  })
+
+  describe("unresolved (circular) $ref", () => {
+    const $ref = "https://example.com/openapi.json#/components/schemas/Node"
+
+    it("should end the recursion instead of generating a string", () => {
+      const definition = {
+        type: "object",
+        xml: { name: "node" },
+        properties: {
+          name: { type: "string" },
+          parent: { $ref },
+          children: { type: "array", items: { $ref } },
+          wrapped: {
+            type: "array",
+            xml: { wrapped: true },
+            items: { $ref },
+          },
+          byName: { type: "object", additionalProperties: { $ref } },
+        },
+      }
+
+      expect(createXMLExample(definition)).toEqual(
+        `<?xml version="1.0" encoding="UTF-8"?>
+<node>
+\t<name>string</name>
+\t<wrapped>
+\t</wrapped>
+\t<byName>
+\t</byName>
+</node>`
+      )
+    })
   })
 })
 

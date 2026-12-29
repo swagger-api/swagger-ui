@@ -29,6 +29,8 @@ two independent renderer/sample pairs, chosen by OpenAPI version. A third, opt-i
   consumer can supply its own components, config (`default$schema`, expansion depth), and `fn`
   overrides without importing the plugin. Its helpers live under `fn.jsonSchema202012`.
 - **Samples**: build JSON, YAML, XML, and form examples from a schema.
+  - swagger-client leaves the `$ref` that closes a cycle in place. Both generators end the recursion
+    there: such a property is left out, and an array of such items is empty.
   - The legacy samples register both top-level `fn`s (`sampleFromSchema`, `getSampleSchema`, …)
     and the same set under `fn.jsonSchema5`.
   - The 2020-12 samples register only under `fn.jsonSchema202012`, with extension registries
