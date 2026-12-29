@@ -5,6 +5,14 @@ import YAML, { JSON_SCHEMA } from "js-yaml"
 import { fromJS, is } from "immutable"
 import SwaggerClientPlugin from "core/plugins/swagger-client"
 import {
+  isBooleanJSONSchema,
+  stringifyConstraints,
+} from "core/plugins/json-schema-2020-12/fn"
+import { stringifyConstraints as stringifyUnifiedConstraints } from "core/plugins/json-schema-unified/fn"
+import { makeGetType } from "core/plugins/json-schema-document/fn"
+import { sampleFromSchemaGeneric as sampleFromSchema5 } from "core/plugins/json-schema-5-samples/fn"
+import { sampleFromSchemaGeneric as sampleFromSchema202012 } from "core/plugins/json-schema-2020-12-samples/fn/main"
+import {
   fromJSOrdered,
   stringify,
   validateMaximum,
@@ -407,5 +415,109 @@ components:
     expect(result).toBeInstanceOf(Promise)
 
     await (result as Promise<unknown>).catch(() => undefined)
+  })
+
+  // macros are user code, so they must not see the marker strings
+  describe.each([
+    [{ swagger: "2.0" }],
+    [{ openapi: "3.0.3" }],
+    [{ openapi: "3.1.0" }],
+    [{ openapi: "3.2.0" }],
+  ])("%j macros", (version) => {
+    const MAX = "9223372036854775807"
+    const limits = { type: "integer", maximum: L(MAX) }
+    const spec = {
+      ...version,
+      info: { title: "t", version: "1" },
+      paths: {
+        "/x": {
+          get: {
+            parameters: [
+              "swagger" in version
+                ? { name: "q", in: "query", ...limits }
+                : { name: "q", in: "query", schema: limits },
+            ],
+            responses: {},
+          },
+        },
+      },
+      definitions: { S: { type: "object", properties: { id: limits } } },
+      components: {
+        schemas: { S: { type: "object", properties: { id: limits } } },
+      },
+    }
+    const schemaPath =
+      "swagger" in version
+        ? ["definitions", "S"]
+        : ["components", "schemas", "S"]
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- macro input
+    const modelPropertyMacro = (property: any) => property.maximum
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- macro input
+    const parameterMacro = (_operation: any, parameter: any) =>
+      `max ${(parameter.schema ?? parameter).maximum}`
+
+    it.each([
+      ["options", {}, { modelPropertyMacro, parameterMacro }],
+      ["configs", { modelPropertyMacro, parameterMacro }, {}],
+    ])("passed as %s get exact numbers", async (_name, configs, options) => {
+      const { fn } = SwaggerClientPlugin({
+        configs: {},
+        getConfigs: () => configs,
+      })
+
+      const schema = await fn.resolveSubtree(spec, schemaPath, options)
+      const operation = await fn.resolveSubtree(
+        spec,
+        ["paths", "/x", "get"],
+        options
+      )
+
+      expect(raw(schema.spec.properties.id.default)).toBe(`L:${MAX}`)
+      expect(operation.spec.parameters[0].default).toBe(`max ${MAX}`)
+    })
+  })
+})
+
+describe("lossless numbers in schemas", () => {
+  const MAX = "9223372036854775807"
+
+  it.each([
+    ["json-schema-2020-12", stringifyConstraints],
+    ["json-schema-unified", stringifyUnifiedConstraints],
+  ])("%s shows length and count limits", (_name, stringifyFn) => {
+    const values = (schema: Record<string, unknown>) =>
+      stringifyFn(schema).map(({ value }: { value: string }) => value)
+
+    expect(values({ maxLength: L(MAX) })).toEqual([`≤ ${MAX} characters`])
+    expect(values({ minItems: 1, maxItems: L(MAX) })).toEqual([
+      `[1, ${MAX}] items`,
+    ])
+    expect(values({ minProperties: L(MAX), maxProperties: L(MAX) })).toEqual([
+      `${MAX} properties`,
+    ])
+    expect(values({ minLength: 2, maxLength: 2 })).toEqual(["2 characters"])
+  })
+
+  it.each([
+    ["json-schema-5-samples", sampleFromSchema5],
+    ["json-schema-2020-12-samples", sampleFromSchema202012],
+  ])("%s generates strings for the string type", (_name, sampleFn) => {
+    const example = L("12345678901234567891")
+
+    expect(sampleFn({ type: "string", example })).toBe(example.raw)
+    expect(sampleFn({ type: "string", default: example })).toBe(example.raw)
+    expect(sampleFn({ type: "integer", example })).toBe(example)
+  })
+
+  it("json-schema-document infers the type of const", () => {
+    const fn = { isBooleanJSONSchema } as unknown as ReturnType<
+      Parameters<typeof makeGetType>[0]
+    >
+    const getType = makeGetType(() => fn)
+
+    expect(getType({ const: L(MAX) })).toBe("integer")
+    expect(getType({ const: L("9999999999999.999999") })).toBe("number")
+    expect(getType({ const: 5 })).toBe("integer")
   })
 })

@@ -14,7 +14,11 @@ import { hasExample, extractExample } from "./core/example"
 import { pick as randomPick } from "./core/random"
 import merge from "./core/merge"
 import { isBooleanJSONSchema, isJSONSchemaObject } from "./core/predicates"
-import { losslessNumbersToText, parseJSON } from "core/utils/lossless-number"
+import {
+  isNumeric,
+  losslessNumbersToText,
+  parseJSON,
+} from "core/utils/lossless-number"
 
 export const sampleFromSchemaGeneric = (
   schema,
@@ -245,7 +249,7 @@ export const sampleFromSchemaGeneric = (
     // if json just return
     if (!respectXML) {
       // special case yaml parser can not know about
-      if (typeof sample === "number" && type === "string") {
+      if (isNumeric(sample) && type === "string") {
         return `${sample}`
       }
       // return if sample does not need any parsing

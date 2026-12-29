@@ -10,6 +10,7 @@ import constant from "lodash/constant"
 
 import { paramToValue, isEmptyValue } from "core/utils"
 import { LOSSLESS_JSON_SCHEMA } from "core/utils/lossless-number"
+import { textFieldsToStrings } from "core/utils/spec-text-fields"
 
 // Actions conform to FSA (flux-standard-actions)
 // {type: string,payload: Any|Error, meta: obj, error: bool}
@@ -78,7 +79,7 @@ export const parseToJson = (str) => ({specActions, specSelectors, errActions}) =
     })
   }
   if(json && typeof json === "object") {
-    return specActions.updateJsonSpec(json)
+    return specActions.updateJsonSpec(textFieldsToStrings(json))
   }
   return specActions.updateJsonSpec({})
 }

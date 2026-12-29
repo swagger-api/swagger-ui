@@ -15,19 +15,45 @@ import {
   decodeLosslessNumbers,
   losslessNumberReviver,
 } from "core/utils/lossless-number"
+import { textFieldsToStrings } from "core/utils/spec-text-fields"
 
 // swagger-client flattens LosslessNumber instances, so they pass through it as
 // marker strings. `numberReviver` makes swagger-client's own parsers (external
 // documents) return marker strings for lossy literals too.
+
+// text fields of external documents are converted here, like parseToJson does
+// for the main document
+const decodeSpec = (spec) => {
+  const decoded = decodeLosslessNumbers(spec)
+
+  // a changed result is a copy, so it is safe to edit
+  return decoded === spec ? spec : textFieldsToStrings(decoded)
+}
+
 const decodeResult = (result) =>
   result && typeof result === "object" && "spec" in result
-    ? { ...result, spec: decodeLosslessNumbers(result.spec) }
+    ? { ...result, spec: decodeSpec(result.spec) }
     : result
+
+// macros are user code: they get decoded values, and their result is encoded again
+const withLosslessMacro = (macro) =>
+  typeof macro === "function"
+    ? (...args) => encodeLosslessNumbers(macro(...args.map(decodeLosslessNumbers)))
+    : macro
+
+// only wraps macros that are set, so absent ones don't override the defaults
+const withLosslessMacros = (options = {}) => {
+  const wrapped = { ...options }
+  for (const name of ["modelPropertyMacro", "parameterMacro"]) {
+    if (options[name]) wrapped[name] = withLosslessMacro(options[name])
+  }
+  return wrapped
+}
 
 // async: any error (e.g. while encoding) rejects, like makeResolve's own errors
 const withLosslessNumbers = (resolveFn) => async (options = {}) => {
   const result = await resolveFn({
-    ...options,
+    ...withLosslessMacros(options),
     spec: encodeLosslessNumbers(options?.spec),
   })
 
@@ -66,8 +92,8 @@ export default function({ configs, getConfigs }) {
       resolveSubtree: async (obj, path, options = {}) => {
         const freshConfigs = getConfigs()
         const defaultOptions = {
-          modelPropertyMacro: freshConfigs.modelPropertyMacro,
-          parameterMacro: freshConfigs.parameterMacro,
+          modelPropertyMacro: withLosslessMacro(freshConfigs.modelPropertyMacro),
+          parameterMacro: withLosslessMacro(freshConfigs.parameterMacro),
           requestInterceptor: freshConfigs.requestInterceptor,
           responseInterceptor: freshConfigs.responseInterceptor,
           numberReviver: losslessNumberReviver,
@@ -84,7 +110,7 @@ export default function({ configs, getConfigs }) {
         const result = await makeResolveSubtree(defaultOptions)(
           encodeLosslessNumbers(obj),
           path,
-          options
+          withLosslessMacros(options)
         )
 
         return decodeResult(result)

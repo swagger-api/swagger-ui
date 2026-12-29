@@ -296,11 +296,11 @@ const stringifyConstraintNumberRange = (schema) => {
 }
 
 const stringifyConstraintRange = (label, min, max) => {
-  const hasMin = typeof min === "number"
-  const hasMax = typeof max === "number"
+  const hasMin = isNumeric(min)
+  const hasMax = isNumeric(max)
 
   if (hasMin && hasMax) {
-    if (min === max) {
+    if (compareNumeric(min, max) === 0) {
       return `${min} ${label}`
     } else {
       return `[${min}, ${max}] ${label}`

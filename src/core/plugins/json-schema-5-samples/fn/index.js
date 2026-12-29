@@ -3,7 +3,7 @@ import RandExp from "randexp"
 import isEmpty from "lodash/isEmpty"
 import { deeplyStripKey, isFunc, normalizeArray, objectify, immutableToJS } from "core/utils"
 import memoizeN from "core/utils/memoizeN"
-import { isLosslessNumber, losslessNumbersToText, parseJSON, stepNumeric } from "core/utils/lossless-number"
+import { isLosslessNumber, isNumeric, losslessNumbersToText, parseJSON, stepNumeric } from "core/utils/lossless-number"
 
 const generateStringFromRegex = (pattern) => {
   try {
@@ -405,7 +405,7 @@ export const sampleFromSchemaGeneric = (schema, config={}, exampleOverride = und
     // if json just return
     if(!respectXML) {
       // special case yaml parser can not know about
-      if(typeof sample === "number" && type === "string") {
+      if(isNumeric(sample) && type === "string") {
         return `${sample}`
       }
       // return if sample does not need any parsing
