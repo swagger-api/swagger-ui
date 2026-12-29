@@ -54,7 +54,8 @@ const ModernConnection = (props: System) => {
   if (!hasServers && !hasSchemes && !hasSecurity) return null
 
   return (
-    <section
+    <div
+      role="region"
       className="modern-connection swagger-ui"
       aria-label="Server and authorization"
     >
@@ -65,7 +66,7 @@ const ModernConnection = (props: System) => {
         </div>
       )}
       {hasSecurity && <Authorization {...props} />}
-    </section>
+    </div>
   )
 }
 

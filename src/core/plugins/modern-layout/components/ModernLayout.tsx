@@ -14,10 +14,11 @@ const Nothing = () => null
 /** The components of `BaseLayout` that the sidebar shows, or that need a landmark. */
 const replacePageComponents = (getComponent: GetComponent): GetComponent => {
   const InfoContainer = getComponent("InfoContainer", true)
+  /** No `<section>`: the title of the page would then count as a heading inside a section. */
   const ApiDescription = () => (
-    <section aria-label="About this API">
+    <div role="region" aria-label="About this API">
       <InfoContainer />
-    </section>
+    </div>
   )
   const replacements: Record<string, React.ComponentType> = {
     InfoContainer: ApiDescription,

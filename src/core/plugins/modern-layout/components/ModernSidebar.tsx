@@ -187,6 +187,7 @@ const ModernSidebar = (props: ModernSidebarProps) => {
 
   return (
     <aside
+      aria-label="Sidebar"
       className={`modern-sidebar ${isMenuOpen ? "modern-sidebar--open" : ""}`}
       onKeyDown={closeMenuOnEscape}
     >

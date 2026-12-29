@@ -407,6 +407,23 @@ test.describe("ModernLayout: server and authorization", () => {
   })
 })
 
+test("ModernLayout: every part of the page is a named landmark", async ({
+  page,
+}) => {
+  await openLayout(page)
+
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" })
+  const connection = sidebar.getByRole("region", {
+    name: "Server and authorization",
+  })
+  const description = page.getByRole("region", { name: "About this API" })
+  await expect(
+    sidebar.getByRole("navigation", { name: "API contents" })
+  ).toBeVisible()
+  await expect(connection.getByRole("combobox")).toBeVisible()
+  await expect(description.getByRole("heading", { level: 1 })).toBeVisible()
+})
+
 test.describe("ModernLayout: small screens", () => {
   test.use({ viewport: PHONE })
 
