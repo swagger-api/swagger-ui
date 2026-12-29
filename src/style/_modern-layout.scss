@@ -519,7 +519,7 @@ html.dark-mode:has(.modern-layout) {
     position: static;
   }
 
-  & .title small pre {
+  & .title small .version {
     color: var(--ink-muted);
     font: 600 var(--text-small) var(--sans);
     letter-spacing: 0;
@@ -533,6 +533,10 @@ html.dark-mode:has(.modern-layout) {
     color: var(--ink-muted);
     font-size: var(--text-lead);
     line-height: 1.6;
+  }
+
+  & .info__url {
+    font: inherit;
   }
 
   & .base-url {
@@ -874,7 +878,7 @@ html.dark-mode:has(.modern-layout) {
     background: none;
   }
 
-  & .opblock-tag small {
+  & .opblock-tag :is(small, .opblock-tag__description) {
     color: var(--ink-muted);
     font: 400 var(--text-lead) / 1.5 var(--sans);
     letter-spacing: 0;
@@ -1404,7 +1408,7 @@ html.dark-mode:has(.modern-layout) {
   }
 
   // Struck through already, and faded text is hard to read.
-  & .model .deprecated :is(span, td),
+  & .model .deprecated :is(span, th, td),
   & .model tr:is(.extension, .external-docs) {
     color: var(--ink-muted) !important;
   }
@@ -1592,11 +1596,11 @@ html.dark-mode:has(.modern-layout) {
       flex-wrap: wrap;
     }
 
-    & .opblock-tag > a {
+    & .opblock-tag > :is(a, .opblock-tag__title) {
       flex: 1;
     }
 
-    & .opblock-tag small {
+    & .opblock-tag :is(small, .opblock-tag__description) {
       flex: 1 0 100%;
       order: 1;
       padding: 0;
