@@ -232,7 +232,8 @@ Parameter name | Docker variable | Description
         </td>
         <td><em>Unavailable</em></td>
         <td><code>Boolean=true</code>. Whether syntax highlighting should be
-            activated or not.
+            activated or not. Content with more than 65000 lines is always
+            shown as plain text.
         </td>
     </tr>
     <tr>
