@@ -104,6 +104,7 @@ const Servers = ({
                     <td>
                       {val.get("enum") ? (
                         <select
+                          aria-label={name}
                           data-variable={name}
                           onChange={handleServerVariableChange}
                         >
@@ -125,6 +126,7 @@ const Servers = ({
                       ) : (
                         <input
                           type={"text"}
+                          aria-label={name}
                           value={getServerVariable(currentServer, name) || ""}
                           onChange={handleServerVariableChange}
                           data-variable={name}

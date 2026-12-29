@@ -1,0 +1,61 @@
+openapi: 3.0.4
+info:
+  title: Names of form fields
+  version: 1.0.0
+paths:
+  /items/{itemId}:
+    post:
+      operationId: updateItem
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - new
+              - sold
+        - name: tags
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+            example:
+              - red
+        - name: range
+          in: query
+          schema:
+            type: object
+            properties:
+              from:
+                type: integer
+        - name: note
+          in: query
+          allowEmptyValue: true
+          schema:
+            type: string
+        - name: hint
+          in: query
+          allowEmptyValue: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: OK

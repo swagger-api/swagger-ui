@@ -7,7 +7,9 @@ export default OAS3ComponentWrapFactory(({ Ori, ...props }) => {
     getComponent,
     errors,
     onChange,
-    fn
+    fn,
+    ariaLabel,
+    ariaRequired,
   } = props
 
   const isFileUploadIntended = fn.isFileUploadIntended(schema)
@@ -17,6 +19,8 @@ export default OAS3ComponentWrapFactory(({ Ori, ...props }) => {
     return <Input type="file"
                    className={ errors.length ? "invalid" : ""}
                    title={ errors.length ? errors : ""}
+                   aria-label={ariaLabel}
+                   aria-required={ariaRequired}
                    onChange={(e) => {
                      onChange(e.target.files[0])
                    }}

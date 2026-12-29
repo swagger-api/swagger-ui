@@ -15,6 +15,7 @@ export default class ExamplesSelect extends React.PureComponent {
     isModifiedValueAvailable: PropTypes.bool,
     isValueModified: PropTypes.bool,
     showLabels: PropTypes.bool,
+    ariaLabel: PropTypes.string,
   }
 
   static defaultProps = {
@@ -28,6 +29,7 @@ export default class ExamplesSelect extends React.PureComponent {
       ),
     currentExampleKey: null,
     showLabels: true,
+    ariaLabel: "Examples",
   }
 
   _onSelect = (key, { isSyntheticChange = false } = {}) => {
@@ -100,6 +102,7 @@ export default class ExamplesSelect extends React.PureComponent {
       isValueModified,
       isModifiedValueAvailable,
       showLabels,
+      ariaLabel,
     } = this.props
 
     return (
@@ -108,6 +111,7 @@ export default class ExamplesSelect extends React.PureComponent {
           <span className="examples-select__section-label">Examples: </span>
         ) : null}
         <select
+          aria-label={ariaLabel}
           className="examples-select-element"
           onChange={this._onDomSelect}
           value={

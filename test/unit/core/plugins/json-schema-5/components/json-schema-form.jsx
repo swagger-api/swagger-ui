@@ -1,12 +1,12 @@
 import React from "react"
 import Immutable, { List } from "immutable"
-import { Select, Input, TextArea } from "core/components/layout-utils"
+import { Select, Input, TextArea, Button } from "core/components/layout-utils"
 import { mount, render } from "enzyme"
 import { getSchemaObjectType } from "core/plugins/json-schema-5-samples/fn/index"
 import * as JsonSchemaComponents from "core/plugins/json-schema-5/components/json-schema-components"
 import { makeIsFileUploadIntended } from "core/plugins/oas3/fn"
 
-const components = {...JsonSchemaComponents, Select, Input, TextArea}
+const components = {...JsonSchemaComponents, Select, Input, TextArea, Button}
 
 const getComponentStub = (name) => {
   if(components[name]) return components[name]
@@ -293,6 +293,75 @@ describe("<JsonSchemaComponents.JsonSchemaForm/>", function(){
       expect(wrapper.get(0).name).toEqual("input")
       // expect(wrapper.find("select input").length).toEqual(1)
       // expect(wrapper.find("select option").first().text()).toEqual("true")
+    })
+  })
+
+  describe("accessible names", function() {
+    const renderForm = (schema, props) => {
+      return render(
+        <div>
+          <JsonSchemaComponents.JsonSchemaForm
+            getComponent={getComponentStub}
+            description="status"
+            fn={{
+              getSchemaObjectType,
+              getSchemaObjectTypeLabel: getSchemaObjectType,
+              isFileUploadIntended: makeIsFileUploadIntended(getSystemStub)
+            }}
+            schema={Immutable.fromJS(schema)}
+            {...props}
+          />
+        </div>
+      )
+    }
+
+    it.each([
+      ["string", { type: "string" }, "input"],
+      ["string enum", { type: "string", enum: ["one"] }, "select"],
+      ["file", { type: "file" }, "input[type=file]"],
+      ["boolean", { type: "boolean" }, "select"],
+      ["object", { type: "object" }, "textarea"],
+      ["array of enum values", { type: "array", items: { type: "string", enum: ["one"] } }, "select"],
+    ])("should name the %s field and mark it as required", function(_, schema, selector) {
+      const optional = renderForm(schema).find(selector)
+      expect(optional.attr("aria-label")).toEqual("status")
+      expect(optional.attr("aria-required")).toBeUndefined()
+
+      const required = renderForm(schema, { required: true }).find(selector)
+      expect(required.attr("aria-label")).toEqual("status")
+      expect(required.attr("aria-required")).toEqual("true")
+    })
+
+    it.each([
+      ["string", { type: "string" }, "input"],
+      ["file", { type: "string", format: "binary" }, "input[type=file]"],
+      ["boolean", { type: "boolean" }, "select"],
+    ])("should number the %s items of an array", function(_, items, selector) {
+      const wrapper = renderForm({ type: "array", items }, { required: true, value: List(["", ""]) })
+      const fields = wrapper.find(selector)
+
+      expect(wrapper.find("[role=group]").attr("aria-label")).toEqual("status (required)")
+      expect(fields.length).toEqual(2)
+      expect(fields.eq(0).attr("aria-label")).toEqual("status item 1")
+      expect(fields.eq(1).attr("aria-label")).toEqual("status item 2")
+      expect(fields.eq(1).attr("aria-required")).toBeUndefined()
+    })
+
+    it("should render an array as a group only when it holds something", function() {
+      const schema = { type: "array", items: { type: "string" } }
+      const group = (props) => renderForm(schema, props).find("[role=group][aria-label=status]").length
+
+      expect(group({ disabled: false })).toEqual(1)
+      expect(group({ disabled: true, value: List(["one"]) })).toEqual(1)
+      expect(group({ disabled: true })).toEqual(0)
+      expect(renderForm(schema, { disabled: true }).find("[aria-label]").length).toEqual(0)
+    })
+
+    it("should prefer the ariaLabel prop over the description", function() {
+      const input = renderForm({ type: "string" }, { ariaLabel: "Order status" }).find("input")
+
+      expect(input.attr("aria-label")).toEqual("Order status")
+      expect(input.attr("placeholder")).toEqual("status")
     })
   })
 })

@@ -13,6 +13,7 @@ export default class RequestBodyEditor extends PureComponent {
     value: PropTypes.string,
     defaultValue: PropTypes.string,
     errors: PropTypes.array,
+    required: PropTypes.bool,
   }
 
   static defaultProps = {
@@ -79,6 +80,7 @@ export default class RequestBodyEditor extends PureComponent {
     let {
       getComponent,
       errors,
+      required,
     } = this.props
 
     let {
@@ -93,6 +95,8 @@ export default class RequestBodyEditor extends PureComponent {
         <TextArea
           className={cx("body-param__text", { invalid: isInvalid } )}
           title={errors.size ? errors.join(", ") : ""}
+          aria-label="Request body"
+          aria-required={required || undefined}
           value={value}
           onChange={ this.onDomChange }
         />
