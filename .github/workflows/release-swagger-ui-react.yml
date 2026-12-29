@@ -60,5 +60,4 @@ jobs:
         run: ./run.sh
         working-directory: ./flavors/swagger-ui-react/release
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           PUBLISH_FLAVOR_REACT: true
