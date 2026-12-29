@@ -51,13 +51,13 @@ export default class ContentType extends React.Component {
       return null
 
     return (
-      <div className={ "content-type-wrapper " + ( className || "" ) }>
+      <span className={ "content-type-wrapper " + ( className || "" ) }>
         <select aria-controls={ariaControls} aria-label={ariaLabel} className="content-type" id={controlId} onChange={this.onChangeWrapper} value={value || ""} >
           { contentTypes.map( (val) => {
             return <option key={ val } value={ val }>{ val }</option>
           }).toArray()}
         </select>
-      </div>
+      </span>
     )
   }
   

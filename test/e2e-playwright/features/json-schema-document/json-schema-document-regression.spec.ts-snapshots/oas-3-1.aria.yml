@@ -1,12 +1,11 @@
 - /children: deep-equal
-- img
 - heading "OpenAPI 3.1.0 with $schema at the root and in a Schema Object 1.0.0 OAS 3.1" [level=1]
-- link "/documents/json-schema-document/oas-3-1-dollar-schema.yaml":
-  - /url: /documents/json-schema-document/oas-3-1-dollar-schema.yaml
+- paragraph:
+  - link "/documents/json-schema-document/oas-3-1-dollar-schema.yaml":
+    - /url: /documents/json-schema-document/oas-3-1-dollar-schema.yaml
 - main:
-  - heading "default Collapse operation" [level=3]:
-    - text: ""
-    - button "Collapse operation" [expanded]
+  - heading "default" [level=3]
+  - button "Collapse operation" [expanded]
   - button "GET /pets List pets" [expanded]
   - button "Copy path to clipboard"
   - button "get /pets" [expanded]

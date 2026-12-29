@@ -42,7 +42,11 @@ const Info = ({ getComponent, specSelectors }) => {
         </h1>
 
         {(host || basePath) && <InfoBasePath host={host} basePath={basePath} />}
-        {url && <InfoUrl getComponent={getComponent} url={url} />}
+        {url && (
+          <p className="info__url">
+            <InfoUrl getComponent={getComponent} url={url} />
+          </p>
+        )}
       </hgroup>
 
       {summary && <p className="info__summary">{summary}</p>}

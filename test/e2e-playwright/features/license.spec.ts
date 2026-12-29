@@ -21,7 +21,7 @@ test.describe("Render License Component", () => {
       const link = page.locator(".info__license__url > .link")
       await expect(link).toHaveAttribute("rel", /noopener/)
       await expect(link).toHaveAttribute("rel", /noreferrer/)
-      await expect(page.locator(".info .main > a")).toHaveAttribute(
+      await expect(page.locator(".info .main a")).toHaveAttribute(
         "target",
         "_blank"
       )
@@ -45,7 +45,7 @@ test.describe("Render License Component", () => {
       const anchor = page.locator(".info__license__url > a")
       await expect(anchor).toHaveAttribute("rel", /noopener/)
       await expect(anchor).toHaveAttribute("rel", /noreferrer/)
-      await expect(page.locator(".info .main > a")).toHaveAttribute(
+      await expect(page.locator(".info .main a")).toHaveAttribute(
         "target",
         "_blank"
       )
@@ -74,7 +74,7 @@ test.describe("Render License Component", () => {
         const anchor = page.locator(".info__license__url > a")
         await expect(anchor).toHaveAttribute("rel", /noopener/)
         await expect(anchor).toHaveAttribute("rel", /noreferrer/)
-        await expect(page.locator(".info .main > a")).toHaveAttribute(
+        await expect(page.locator(".info .main a")).toHaveAttribute(
           "target",
           "_blank"
         )
@@ -103,7 +103,7 @@ test.describe("Render License Component", () => {
         const anchor = page.locator(".info__license__url > a")
         await expect(anchor).toHaveAttribute("rel", /noopener/)
         await expect(anchor).toHaveAttribute("rel", /noreferrer/)
-        await expect(page.locator(".info .main > a")).toHaveAttribute(
+        await expect(page.locator(".info .main a")).toHaveAttribute(
           "target",
           "_blank"
         )

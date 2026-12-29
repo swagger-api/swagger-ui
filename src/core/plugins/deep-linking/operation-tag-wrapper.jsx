@@ -15,9 +15,9 @@ const Wrapper = (Ori, system) => class OperationTagWrapper extends React.Compone
 
   render() {
     return (
-      <span ref={this.onLoad}>
+      <div ref={this.onLoad}>
         <Ori {...this.props} />
-      </span>
+      </div>
     )
   }
 }

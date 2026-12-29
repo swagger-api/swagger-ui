@@ -9,11 +9,12 @@
 
   .deprecated {
     span,
+    th,
     td {
       color: $model-deprecated-font-color !important;
     }
 
-    > td:first-of-type {
+    > th {
       text-decoration: line-through;
     }
   }
@@ -136,22 +137,18 @@ table.model {
       color: #666;
       font-weight: normal;
 
-      td:first-child {
+      th {
         font-weight: bold;
       }
     }
 
     &.property-row {
-      &.required td:first-child {
+      &.required th {
         font-weight: bold;
       }
 
-      td {
-        vertical-align: top;
-
-        &:first-child {
-          padding-right: 0.2em;
-        }
+      th {
+        padding-right: 0.2em;
       }
 
       .star {
@@ -168,7 +165,7 @@ table.model {
     }
 
     &.external-docs {
-      td:first-child {
+      th {
         font-weight: bold;
       }
     }

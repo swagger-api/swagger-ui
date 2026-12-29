@@ -105,7 +105,9 @@ const ModelExample = ({
           role="presentation"
         >
           <button
-            aria-controls={examplePanelId}
+            aria-controls={
+              activeTab === tabs.example ? examplePanelId : undefined
+            }
             aria-selected={activeTab === tabs.example}
             className="tablinks"
             data-name="example"
@@ -122,7 +124,9 @@ const ModelExample = ({
             role="presentation"
           >
             <button
-              aria-controls={modelPanelId}
+              aria-controls={
+                activeTab === tabs.model ? modelPanelId : undefined
+              }
               aria-selected={activeTab === tabs.model}
               className={cx("tablinks", { inactive: isExecute })}
               data-name="model"

@@ -10,15 +10,19 @@ table {
   &.model {
     tbody {
       tr {
+        th {
+          width: 174px;
+          padding: 0 0 0 2em;
+
+          font-weight: inherit;
+          text-align: left;
+          vertical-align: top;
+        }
+
         td {
           padding: 0 0 0 1em;
 
           vertical-align: top;
-
-          &:first-of-type {
-            width: 174px;
-            padding: 0 0 0 2em;
-          }
         }
       }
     }
@@ -47,7 +51,7 @@ table {
 
         vertical-align: top;
 
-        &:first-of-type {
+        &:first-child {
           min-width: 6em;
           padding: 10px 0;
         }

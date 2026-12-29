@@ -44,7 +44,8 @@ describe("<OperationTag/>", function(){
 
     const opblockTag = wrapper.find(".opblock-tag")
     expect(opblockTag.length).toEqual(1)
-    expect(opblockTag.getElement().type).toEqual("h3")
+    expect(opblockTag.find("h3").find("DeepLink").length).toEqual(1)
+    expect(opblockTag.find("h3").find("Link").length).toEqual(0)
 
     const renderedLink = wrapper.find("Link")
     expect(renderedLink.length).toEqual(1)

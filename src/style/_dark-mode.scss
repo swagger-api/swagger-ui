@@ -390,7 +390,7 @@ html.dark-mode {
       border-bottom-color: $neutral-80;
       color: $neutral-20;
 
-      small {
+      &__description {
         color: $neutral-20;
       }
 
