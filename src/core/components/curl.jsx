@@ -19,11 +19,7 @@ export default class Curl extends React.Component {
     return (
       <div className="curl-command">
         <h4>Curl</h4>
-        <div
-          className="copy-to-clipboard"
-          title={COPY_CURL_COMMAND_LABEL}
-          aria-label={COPY_CURL_COMMAND_LABEL}
-        >
+        <div className="copy-to-clipboard">
           <CopyToClipboard text={curl}>
             <button
               aria-label={COPY_CURL_COMMAND_LABEL}

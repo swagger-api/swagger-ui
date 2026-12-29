@@ -70,11 +70,7 @@ const HighlightCode = ({
   return (
     <div className="highlight-code" ref={rootRef}>
       {canCopy && (
-        <div
-          className="copy-to-clipboard"
-          title={COPY_CODE_LABEL}
-          aria-label={COPY_CODE_LABEL}
-        >
+        <div className="copy-to-clipboard">
           <CopyToClipboard text={children}>
             <button
               aria-label={COPY_CODE_LABEL}

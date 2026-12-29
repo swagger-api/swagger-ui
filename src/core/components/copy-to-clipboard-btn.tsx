@@ -11,11 +11,7 @@ interface Props {
 }
 
 const CopyToClipboardBtn = ({ textToCopy }: Props) => (
-  <div
-    className="view-line-link copy-to-clipboard"
-    title={COPY_PATH_LABEL}
-    aria-label={COPY_PATH_LABEL}
-  >
+  <div className="view-line-link copy-to-clipboard">
     <CopyToClipboard text={textToCopy}>
       <button
         aria-label={COPY_PATH_LABEL}
