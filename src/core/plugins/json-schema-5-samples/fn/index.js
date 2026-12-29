@@ -38,7 +38,8 @@ const primitives = {
   "number": () => 0,
   "number_float": () => 0.0,
   "integer": () => 0,
-  "boolean": (schema) => typeof schema.default === "boolean" ? schema.default : true
+  "boolean": (schema) => typeof schema.default === "boolean" ? schema.default : true,
+  "any": ()=> ({})
 }
 
 // OAS 3.1-style `type: ["string", "null"]` in OAS 2.0/3.0: fall back to the first non-null type.
