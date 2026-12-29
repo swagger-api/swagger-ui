@@ -240,7 +240,7 @@ export class Collapse extends React.Component {
 
   renderNotAnimated() {
     if(!this.props.isOpened)
-      return <noscript/>
+      return null
     return (
       <NoMargin>
         {this.props.children}

@@ -76,6 +76,7 @@ const Servers = ({
           onChange={handleServerChange}
           value={currentServer}
           id="servers"
+          aria-label="Servers"
         >
           {servers
             .valueSeq()
