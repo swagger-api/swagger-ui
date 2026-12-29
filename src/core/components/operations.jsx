@@ -212,7 +212,16 @@ const Operations = ({
   ])
 
   if (taggedOps.size === 0) {
-    return <h3> No operations defined in spec!</h3>
+    const filter = layoutSelectors.currentFilter()
+    const isFiltered = typeof filter === "string" && filter !== ""
+
+    return (
+      <h3>
+        {isFiltered
+          ? "No operations match the filter."
+          : "No operations defined in spec!"}
+      </h3>
+    )
   }
 
   const OperationContainer = getComponent("OperationContainer", true)
