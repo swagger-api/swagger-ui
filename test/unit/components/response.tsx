@@ -13,8 +13,19 @@ const getComponent = (name: string) => components[name] ?? "div"
 const getConfigs = () => ({})
 const fn = {
   inferSchema: (thing: unknown) => thing,
-  getSampleSchema: (schema: unknown) =>
-    schema ? JSON.stringify(schema) : undefined,
+  // Like the JSON Schema 2020-12 sampler: an example override wins, and a
+  // missing schema samples as "string".
+  getSampleSchema: (
+    schema: unknown,
+    _contentType: string,
+    _config: unknown,
+    exampleOverride: unknown
+  ) =>
+    exampleOverride !== undefined
+      ? JSON.stringify(exampleOverride)
+      : schema
+        ? JSON.stringify(schema)
+        : '"string"',
 }
 
 const render = (response: unknown) =>
@@ -45,6 +56,19 @@ describe("<Response /> (OAS3)", () => {
       ],
     ])("does not render a ModelExample for %s", (_name, response) => {
       expect(render(response).find(ModelExample)).toHaveLength(0)
+    })
+  })
+
+  describe("with an example but no schema", () => {
+    it.each([
+      ["example", { example: { status: 404 } }],
+      ["examples", { examples: { notFound: { value: { status: 404 } } } }],
+    ])("renders a ModelExample for %s", (_name, mediaType) => {
+      const wrapper = render({
+        description: "not found",
+        content: { "application/json": mediaType },
+      })
+      expect(wrapper.find(ModelExample)).toHaveLength(1)
     })
   })
 
