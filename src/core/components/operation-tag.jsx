@@ -69,23 +69,23 @@ export default class OperationTag extends React.Component {
     let showTag = layoutSelectors.isShown(isShownKey, docExpansion === "full" || docExpansion === "list")
 
     const header = (
-      <h3
+      <div
         onClick={() => layoutActions.show(isShownKey, !showTag)}
         className={!tagDescription ? "opblock-tag no-desc" : "opblock-tag"}
         id={isShownKey.map(v => escapeDeepLinkPath(v)).join("-")}
         data-tag={tag}
         data-is-open={showTag}
       >
-        <DeepLink
-          enabled={deepLinking}
-          isShown={showTag}
-          path={createDeepLinkPath(tag)}
-          text={tag} />
-        {!tagDescription ? <small></small> :
-          <small>
-            <Markdown source={tagDescription} />
-          </small>
-        }
+        <h3 className="opblock-tag__title">
+          <DeepLink
+            enabled={deepLinking}
+            isShown={showTag}
+            path={createDeepLinkPath(tag)}
+            text={tag} />
+        </h3>
+        <div className="opblock-tag__description">
+          {tagDescription ? <Markdown source={tagDescription} /> : null}
+        </div>
 
         {!tagExternalDocsUrl ? null :
           <div className="info__externaldocs">
@@ -108,7 +108,7 @@ export default class OperationTag extends React.Component {
 
           {showTag ? <ArrowUpIcon className="arrow" /> : <ArrowDownIcon className="arrow" />}
         </button>
-      </h3>
+      </div>
     )
 
     // Virtualized path — render only the header

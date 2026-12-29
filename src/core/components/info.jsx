@@ -16,10 +16,10 @@ export class InfoBasePath extends React.Component {
     const { host, basePath } = this.props
 
     return (
-      <pre className="base-url">
+      <p className="base-url">
         [ Base URL: {host}
         {basePath} ]
-      </pre>
+      </p>
     )
   }
 }
@@ -107,7 +107,11 @@ class Info extends React.Component {
           {host || basePath ? (
             <InfoBasePath host={host} basePath={basePath} />
           ) : null}
-          {url && <InfoUrl getComponent={getComponent} url={url} />}
+          {url && (
+            <p className="info__url">
+              <InfoUrl getComponent={getComponent} url={url} />
+            </p>
+          )}
         </hgroup>
 
         <div className="description">

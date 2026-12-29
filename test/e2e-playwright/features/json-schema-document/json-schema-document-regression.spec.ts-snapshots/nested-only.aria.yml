@@ -1,5 +1,4 @@
 - /children: deep-equal
-- img
 - heading "Unable to render this definition" [level=3]
 - paragraph: The provided definition does not specify a valid version field.
 - paragraph:

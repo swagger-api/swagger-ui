@@ -13,10 +13,10 @@ async function expectBadge(page: Page, url: string, text: string) {
   await page.goto(url)
   await expect(page.locator("#swagger-ui")).toBeAttached()
   await expect(page.locator('*[class^="version-stamp"]').first()).toBeAttached()
-  // `.contains` matches the first `pre.version` containing the text (the first one holds the API version)
+  // `.contains` matches the first `.version` containing the text (the first one holds the API version)
   await expect(
     page
-      .locator("pre.version")
+      .locator(".version")
       .filter({ hasText: new RegExp(escapeRegExp(text)) })
       .first()
   ).toBeAttached()

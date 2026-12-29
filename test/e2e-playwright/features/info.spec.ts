@@ -18,7 +18,7 @@ test.describe("Render Info Component", () => {
       page,
     }) => {
       await page.goto(baseUrl)
-      const anchor = page.locator(".info .main > a")
+      const anchor = page.locator(".info .main a")
       await expect(anchor).toHaveAttribute("rel", /noopener/)
       await expect(anchor).toHaveAttribute("rel", /noreferrer/)
       await expect(anchor).toHaveAttribute("target", "_blank")
@@ -46,7 +46,7 @@ test.describe("Render Info Component", () => {
       page,
     }) => {
       await page.goto(baseUrl)
-      const anchor = page.locator(".info .main > a")
+      const anchor = page.locator(".info .main a")
       await expect(anchor).toHaveAttribute("rel", /noopener/)
       await expect(anchor).toHaveAttribute("rel", /noreferrer/)
       await expect(anchor).toHaveAttribute("target", "_blank")
@@ -78,7 +78,7 @@ test.describe("Render Info Component", () => {
       page,
     }) => {
       await page.goto(baseUrl)
-      const anchor = page.locator(".info .main > a")
+      const anchor = page.locator(".info .main a")
       await expect(anchor).toHaveAttribute("rel", /noopener/)
       await expect(anchor).toHaveAttribute("rel", /noreferrer/)
       await expect(anchor).toHaveAttribute("target", "_blank")

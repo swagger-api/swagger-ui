@@ -9,7 +9,7 @@ test.describe("#4865: multiple invocations + OAS3 plugin", () => {
     // If this is failing, it's probably not related to #4865.
     await page.goto("/?url=/documents/petstore-expanded.openapi.yaml")
     await expect(
-      page.locator("pre.version").filter({ hasText: /OAS 3\.0/ })
+      page.locator(".version").filter({ hasText: /OAS 3\.0/ })
     ).toBeVisible()
   })
 
@@ -22,7 +22,7 @@ test.describe("#4865: multiple invocations + OAS3 plugin", () => {
       window.onload?.call(window, new Event("load"))
     })
     await expect(
-      page.locator("pre.version").filter({ hasText: /OAS 3\.0/ })
+      page.locator(".version").filter({ hasText: /OAS 3\.0/ })
     ).toBeVisible()
   })
 })

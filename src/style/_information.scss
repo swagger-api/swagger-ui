@@ -17,6 +17,12 @@
     a {
       font-size: 12px;
     }
+
+    .info__url {
+      font: inherit;
+
+      margin: 0;
+    }
   }
   pre {
     font-size: 14px;
@@ -68,6 +74,8 @@
 
     margin: 0;
 
+    white-space: pre;
+
     @include type.text_code();
   }
 
@@ -98,9 +106,15 @@
         background-color: #89bf04;
       }
 
-      pre {
+      .version {
+        font-size: 14px;
+
+        display: block;
+
         margin: 0;
         padding: 0;
+
+        white-space: pre;
 
         @include type.text_headline($info-title-small-pre-font-color);
       }

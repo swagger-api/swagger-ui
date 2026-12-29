@@ -70,15 +70,15 @@ export default class OperationSummary extends PureComponent {
           onClick={toggleShown}
         >
           <OperationSummaryMethod method={method} />
-          <div className="opblock-summary-path-description-wrapper">
+          <span className="opblock-summary-path-description-wrapper">
             <OperationSummaryPath getComponent={getComponent} operationProps={operationProps} specPath={specPath} />
 
             {!showSummary ? null :
-              <div className="opblock-summary-description">
+              <span className="opblock-summary-description">
                 {toString(resolvedSummary || summary)}
-              </div>
+              </span>
             }
-          </div>
+          </span>
 
           {displayOperationId && (originalOperationId || operationId) ? <span className="opblock-summary-operation-id">{originalOperationId || operationId}</span> : null}
         </button>

@@ -149,7 +149,7 @@ export default class ObjectModel extends Component {
                 <tbody>
                   {!description ? null : (
                     <tr className="description">
-                      <td>description:</td>
+                      <th scope="row">description:</th>
                       <td>
                         <Markdown source={description} />
                       </td>
@@ -157,7 +157,7 @@ export default class ObjectModel extends Component {
                   )}
                   {externalDocsUrl && (
                     <tr className={"external-docs"}>
-                      <td>externalDocs:</td>
+                      <th scope="row">externalDocs:</th>
                       <td>
                         <Link
                           target="_blank"
@@ -170,7 +170,7 @@ export default class ObjectModel extends Component {
                   )}
                   {!deprecated ? null : (
                     <tr className={"property"}>
-                      <td>deprecated:</td>
+                      <th scope="row">deprecated:</th>
                       <td>true</td>
                     </tr>
                   )}
@@ -202,10 +202,10 @@ export default class ObjectModel extends Component {
 
                           return (
                             <tr key={key} className={classNames.join(" ")}>
-                              <td>
+                              <th scope="row">
                                 {key}
                                 {isRequired && <span className="star">*</span>}
-                              </td>
+                              </th>
                               <td>
                                 <Model
                                   key={`object-${name}-${key}_${value}`}
@@ -236,7 +236,7 @@ export default class ObjectModel extends Component {
                   {!additionalProperties ||
                   !additionalProperties.size ? null : (
                     <tr>
-                      <td>{"< * >:"}</td>
+                      <th scope="row">{"< * >:"}</th>
                       <td>
                         <Model
                           {...otherProps}
@@ -252,7 +252,7 @@ export default class ObjectModel extends Component {
                   )}
                   {!allOf ? null : (
                     <tr>
-                      <td>{"allOf ->"}</td>
+                      <th scope="row">{"allOf ->"}</th>
                       <td>
                         {allOf.map((schema, k) => {
                           return (
@@ -274,7 +274,7 @@ export default class ObjectModel extends Component {
                   )}
                   {!anyOf ? null : (
                     <tr>
-                      <td>{"anyOf ->"}</td>
+                      <th scope="row">{"anyOf ->"}</th>
                       <td>
                         {anyOf.map((schema, k) => {
                           return (
@@ -296,7 +296,7 @@ export default class ObjectModel extends Component {
                   )}
                   {!oneOf ? null : (
                     <tr>
-                      <td>{"oneOf ->"}</td>
+                      <th scope="row">{"oneOf ->"}</th>
                       <td>
                         {oneOf.map((schema, k) => {
                           return (
@@ -318,7 +318,7 @@ export default class ObjectModel extends Component {
                   )}
                   {!not ? null : (
                     <tr>
-                      <td>{"not ->"}</td>
+                      <th scope="row">{"not ->"}</th>
                       <td>
                         <div>
                           <Model

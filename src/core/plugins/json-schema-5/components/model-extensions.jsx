@@ -14,7 +14,7 @@ export const ModelExtensions = ({ extensions, propClass = "" }) => {
 
       return (
         <tr key={key} className={propClass}>
-          <td>{key}</td>
+          <th scope="row">{key}</th>
           <td>{JSON.stringify(normalizedValue)}</td>
         </tr>
       )

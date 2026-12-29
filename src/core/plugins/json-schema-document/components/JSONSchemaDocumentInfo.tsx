@@ -60,11 +60,11 @@ const JSONSchemaDocumentInfo = ({
           <span>
             {dialectVersion && (
               <small>
-                <pre className="version">{dialectVersion}</pre>
+                <span className="version">{dialectVersion}</span>
               </small>
             )}
             <small className="version-stamp">
-              <pre className="version">JSON Schema</pre>
+              <span className="version">JSON Schema</span>
             </small>
           </span>
         </h1>

@@ -17,9 +17,9 @@ const Wrapper = (Ori, system) => class OperationWrapper extends React.Component 
 
   render() {
     return (
-      <span ref={this.onLoad}>
+      <div ref={this.onLoad}>
         <Ori {...this.props} />
-      </span>
+      </div>
     )
   }
 }
