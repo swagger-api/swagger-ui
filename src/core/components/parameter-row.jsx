@@ -323,7 +323,7 @@ export default class ParameterRow extends Component {
       isDisplayParamEnum = true
     }
 
-    // Default and Example Value for readonly doc
+    // Only descriptions are Markdown. Parameter values can contain literal markup.
     if ( param !== undefined ) {
       if (schema) {
         paramDefaultValue = schema.get("default")
@@ -370,20 +370,30 @@ export default class ParameterRow extends Component {
           { param.get("description") ? <Markdown source={ param.get("description") }/> : null }
 
           { (bodyParam || !isExecute) && isDisplayParamEnum ?
-            <Markdown className="parameter__enum" source={
-                "<i>Available values</i> : " + paramEnum.map(function(item) {
-                    return item
-                  }).toArray().map(String).join(", ")}/>
+            <div className="parameter__enum markdown">
+              <p>
+                <i>Available values</i> : {paramEnum.toArray().map((item, index) => (
+                  <React.Fragment key={index}>
+                    {index > 0 && ", "}
+                    <code>{String(item)}</code>
+                  </React.Fragment>
+                ))}
+              </p>
+            </div>
             : null
           }
 
           { (bodyParam || !isExecute) && paramDefaultValue !== undefined ?
-            <Markdown className="parameter__default" source={"<i>Default value</i> : " + paramDefaultValue}/>
+            <div className="parameter__default markdown">
+              <p><i>Default value</i> : <code>{String(paramDefaultValue)}</code></p>
+            </div>
             : null
           }
 
           { (bodyParam || !isExecute) && paramExample !== undefined ?
-            <Markdown source={"<i>Example</i> : " + paramExample}/>
+            <div className="markdown">
+              <p><i>Example</i> : <code>{String(paramExample)}</code></p>
+            </div>
             : null
           }
 
