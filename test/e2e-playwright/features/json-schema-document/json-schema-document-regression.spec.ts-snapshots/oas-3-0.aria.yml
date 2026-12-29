@@ -44,14 +44,14 @@
   - text: "{"
   - table:
     - rowgroup:
-      - row "name* string":
+      - row "name* Collapsestring":
         - cell "name*"
-        - cell "string":
-          - button [expanded]
+        - cell "Collapsestring":
+          - button "Collapse" [expanded]
           - text: ""
-      - row "tag string":
+      - row "tag Collapsestring":
         - cell "tag"
-        - cell "string":
-          - button [expanded]
+        - cell "Collapsestring":
+          - button "Collapse" [expanded]
           - text: ""
   - text: "}"
