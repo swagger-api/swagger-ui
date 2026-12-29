@@ -30,6 +30,7 @@ $modern: ".modern-layout:not(#_)";
   --patch: #155e75;
   --delete: #b91c1c;
   --other: #475569;
+  --constraint: #6d28d9;
   --elevation: 0 1px 2px rgb(15 23 42 / 6%), 0 6px 16px rgb(15 23 42 / 7%);
 
   --text-small: 12px;
@@ -84,6 +85,7 @@ html.dark-mode #{$modern} {
   --patch: #67e8f9;
   --delete: #fca5a5;
   --other: #94a3b8;
+  --constraint: #c4b5fd;
   --elevation: 0 0 0 1px rgb(148 163 184 / 12%);
 
   color-scheme: dark;
@@ -232,6 +234,29 @@ html.dark-mode:has(.modern-layout) {
 
 #{$modern} .modern-sidebar nav:focus {
   outline: none;
+}
+
+#{$modern} .modern-definitions.swagger-ui {
+  background: none;
+  container-type: normal;
+  display: block;
+  min-height: 0;
+  padding: 0;
+  margin: 0 12px 12px;
+
+  & > span {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  & select {
+    width: 100%;
+  }
+
+  & select[aria-disabled="true"] {
+    opacity: 0.6;
+  }
 }
 
 #{$modern} .modern-sidebar__tools {
@@ -1378,23 +1403,86 @@ html.dark-mode:has(.modern-layout) {
     color: var(--link);
   }
 
+  // Struck through already, and faded text is hard to read.
+  & .model .deprecated :is(span, td),
+  & .model tr:is(.extension, .external-docs) {
+    color: var(--ink-muted) !important;
+  }
+
   & section.models .json-schema-2020-12,
   & section.models .json-schema-2020-12 button {
     background: var(--surface-muted);
   }
 
-  & section.models .json-schema-2020-12 {
+  & section.models .json-schema-2020-12:not(.json-schema-2020-12--embedded) {
     border-radius: var(--radius);
     margin: 8px 12px;
-  }
-
-  & section.models .json-schema-2020-12 .json-schema-2020-12 {
-    margin-inline: 0;
   }
 
   & .json-schema-2020-12__title {
     color: var(--ink);
     font-family: var(--mono);
+  }
+
+  & .json-schema-2020-12-expand-deep-button,
+  & .json-schema-2020-12-keyword--description,
+  & .json-schema-2020-12__attribute--muted,
+  &
+    [class*="json-schema-2020-12"]:is(
+      [class*="__name--secondary"],
+      [class*="__name--extension"],
+      [class*="__value--secondary"],
+      [class*="__value--extension"]
+    ) {
+    color: var(--ink-muted);
+  }
+
+  & .json-schema-2020-12__attribute--primary {
+    color: var(--link);
+  }
+
+  & .json-schema-2020-12__attribute--warning,
+  & .json-schema-2020-12-keyword__value--warning {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  & .json-schema-2020-12__constraint {
+    background: var(--constraint);
+    color: var(--surface);
+  }
+
+  & .json-schema-2020-12__constraint--string {
+    background: var(--put);
+  }
+}
+
+// The unified schema view reads these properties of `src/style/tailwind.css`.
+#{$modern} {
+  @each $theme in ("", "dark-") {
+    --sui-color-json-schema-#{$theme}background: var(--surface-muted);
+    --sui-color-json-schema-#{$theme}text: var(--ink);
+    --sui-color-json-schema-#{$theme}muted: var(--ink-muted);
+    --sui-color-json-schema-#{$theme}prop-type: var(--link);
+    --sui-color-json-schema-#{$theme}warning: var(--danger);
+    --sui-color-json-schema-#{$theme}constraint-string: var(--put);
+    --sui-color-json-schema-#{$theme}constraint-text: var(--surface);
+  }
+
+  --sui-color-json-schema-title: var(--ink);
+  --sui-color-json-schema-secondary: var(--ink-muted);
+  --sui-color-json-schema-extension: var(--ink-muted);
+  --sui-color-json-schema-expand-deep: var(--ink-muted);
+  --sui-color-json-schema-dark-link: var(--link);
+  --sui-color-json-schema-constraint: var(--constraint);
+  --sui-color-json-schema-border: var(--line);
+}
+
+#{$modern} [data-json-schema-unified-models] {
+  border-color: var(--line);
+
+  & button {
+    background: none !important;
   }
 }
 

@@ -40,14 +40,20 @@ const taggedOperations = fromJS({
 const createSystem = ({
   shown = {} as Record<string, boolean>,
   docExpansion = "list",
+  defaultModelsExpandDepth = 1,
   webhooks = {},
+  schemas = {},
+  isOAS31 = true,
 } = {}) =>
   ({
     fn: {
       opId: (_: unknown, path: string, method: string) => `${method}${path}`,
     },
-    getConfigs: () => ({ docExpansion }),
+    getConfigs: () => ({ docExpansion, defaultModelsExpandDepth }),
     specSelectors: {
+      definitions: () => fromJS(schemas),
+      isOAS3: () => isOAS31,
+      isOAS31: () => isOAS31,
       selectWebhooksOperations: () => webhooks,
       taggedOperations: () => taggedOperations,
       validOperationMethods: () => ["get", "post", "delete"],
@@ -113,25 +119,68 @@ describe("modern-layout navigation", () => {
     ])
   })
 
-  it("respects docExpansion and includes webhooks", () => {
-    const webhooks = {
-      created: [
-        {
-          operation: Map({ operation: Map({ operationId: "created" }) }),
-          path: "created",
-          method: "post",
-        },
-      ],
-    }
+  const webhooks = {
+    created: [
+      {
+        operation: Map({ operation: Map({ operationId: "created" }) }),
+        path: "created",
+        method: "post",
+      },
+    ],
+  }
+  const schemas = { Pet: { title: "A pet" }, Old: { deprecated: true } }
+
+  it("respects docExpansion and includes webhooks, but not schemas", () => {
     const system = createSystem({
       docExpansion: "full",
       shown: { "operations/store/delete/orders": false },
       webhooks,
+      schemas,
     })
-    expect(getOpenKeys(groups, system).map((key) => key[2])).toEqual([
+    const openKeys = getOpenKeys(createNavigationGroups(system), system)
+    expect(openKeys.map((key) => key[2])).toEqual([
       "findPets",
       "add pet",
       "created",
     ])
+  })
+
+  it("appends webhooks and schemas in the order of the page", () => {
+    const system = createSystem({ webhooks, schemas })
+    const [webhookGroup, schemaGroup] = createNavigationGroups(system).slice(2)
+
+    expect(webhookGroup.title).toBe("Webhooks")
+    expect(webhookGroup.entries[0].key).toEqual([
+      "operations",
+      "webhooks",
+      "created",
+    ])
+    expect(schemaGroup.title).toBe("Schemas")
+    expect(
+      schemaGroup.entries.map(({ key, label, isDeprecated }) => [
+        key.join("/"),
+        label,
+        isDeprecated,
+      ])
+    ).toEqual([
+      ["components/schemas/Pet", "A pet", false],
+      ["components/schemas/Old", "Old", true],
+    ])
+  })
+
+  it("leaves out webhooks before OpenAPI 3.1 and uses the names of 2.0", () => {
+    const system = createSystem({ webhooks, schemas, isOAS31: false })
+    const lastGroup = createNavigationGroups(system).at(-1)
+
+    expect(lastGroup?.title).toBe("Models")
+    expect(lastGroup?.entries[0].key).toEqual(["definitions", "Pet"])
+    expect(getEntryHref(["definitions", "Pet"], { deepLinking: true })).toBe(
+      undefined
+    )
+  })
+
+  it("leaves out schemas that the page hides", () => {
+    const system = createSystem({ schemas, defaultModelsExpandDepth: -1 })
+    expect(createNavigationGroups(system)).toHaveLength(2)
   })
 })

@@ -54,12 +54,15 @@ const useCopyFeedback = () => {
   return { showCopied, isCopied: copiedButton !== null }
 }
 
+/** The states in which `BaseLayout` shows a message instead of the definition. */
+const STATES_WITHOUT_DEFINITION = ["loading", "failed", "failedConfig"]
+
 /**
  * The opt-in layout `ModernLayout`: a sidebar with search and navigation next to
  * `BaseLayout`, which keeps rendering the page. Its look comes from
  * `src/style/_modern-layout.scss`.
  */
-const ModernLayout = ({ getComponent, specSelectors }: System) => {
+const ModernLayout = ({ getComponent, getConfigs, specSelectors }: System) => {
   useRestoredTheme()
   const { showCopied, isCopied } = useCopyFeedback()
   const getPageComponent = useMemo(
@@ -73,16 +76,17 @@ const ModernLayout = ({ getComponent, specSelectors }: System) => {
     "ModernAuthorizationDialog",
     true
   )
-  const hasSpecification = Boolean(specSelectors.specStr())
+  const hasDefinition =
+    Boolean(specSelectors.specStr()) &&
+    !STATES_WITHOUT_DEFINITION.includes(specSelectors.loadingStatus())
+  const hasDefinitions = Boolean(getConfigs().urls?.length)
 
   return (
     <ModernLayoutContext.Provider value={true}>
       <div className="swagger-ui modern-layout" onClick={showCopied}>
-        {hasSpecification && (
-          <>
-            <SkipToOperations />
-            <ModernSidebar />
-          </>
+        {hasDefinition && <SkipToOperations />}
+        {(hasDefinition || hasDefinitions) && (
+          <ModernSidebar hasDefinition={hasDefinition} />
         )}
         <div className="modern-main">
           <BaseLayout getComponent={getPageComponent} />

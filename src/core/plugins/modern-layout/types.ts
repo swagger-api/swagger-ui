@@ -4,20 +4,35 @@
 import type React from "react"
 import type { List, Map } from "immutable"
 
-/** `["operations", tag, operationId]`, the key of an operation in the layout state. */
-export type OperationKey = [string, string, string]
+/**
+ * The key of an entry in the layout state: `["operations", tag, operationId]` for
+ * operations and webhooks, the path in the definition for schemas.
+ */
+export type EntryKey = string[]
+
+/** An API definition of the option `urls`. */
+export interface Definition {
+  name: string
+  url: string
+}
+
+export type Definitions = Definition[] & { primaryName?: string }
 
 export interface NavigationEntry {
-  key: OperationKey
-  method: string
-  path: string
+  key: EntryKey
+  /** Schemas have none. */
+  method?: string
   label: string
+  /** Only if it says more than the label. */
+  title?: string
   isDeprecated: boolean
   searchText: string
 }
 
 export interface NavigationGroup {
-  tag: string
+  /** Differs from the title, because a tag may be called like another group. */
+  id: string
+  title: string
   entries: NavigationEntry[]
 }
 
@@ -33,12 +48,27 @@ export type GetComponent = (
 /** The part of the System that this plugin uses. */
 export interface System {
   getComponent: GetComponent
-  getConfigs: () => { deepLinking?: boolean; docExpansion?: string }
+  getConfigs: () => {
+    deepLinking?: boolean
+    defaultModelsExpandDepth?: number
+    docExpansion?: string
+    persistAuthorization?: boolean
+    urls?: Definitions | null
+  }
   fn: {
     opId?: (operation: ImmutableMap, path: string, method: string) => string
   }
+  specActions: {
+    download: (url: string) => void
+    updateUrl: (url: string) => void
+  }
   specSelectors: {
+    definitions: () => ImmutableMap
     info: () => ImmutableMap
+    isOAS3?: () => boolean
+    isOAS31?: () => boolean
+    isOAS32?: () => boolean
+    loadingStatus: () => string | undefined
     schemes: () => List<string> | undefined
     securityDefinitions: () => ImmutableMap | null
     selectWebhooksOperations?: () => Record<
@@ -49,6 +79,7 @@ export interface System {
     specJson: () => ImmutableMap
     specStr: () => string
     taggedOperations: () => Map<string, ImmutableMap>
+    url: () => string
     validOperationMethods: () => string[]
   }
   layoutSelectors: {
@@ -58,6 +89,7 @@ export interface System {
   layoutActions: {
     show: (key: string[], isShown: boolean) => void
     scrollToVirtualizedOperation?: (key: string[]) => void
+    scrollToVirtualizedSchema?: (name: string) => void
   }
   authSelectors: {
     authorized: () => ImmutableMap | undefined
@@ -65,6 +97,7 @@ export interface System {
     shownDefinitions: () => List<ImmutableMap> | false | undefined
   }
   authActions: {
+    restoreAuthorization: (payload: { authorized: object }) => void
     showDefinitions: (definitions: List<ImmutableMap> | false) => void
   }
 }

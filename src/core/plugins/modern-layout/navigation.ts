@@ -1,16 +1,21 @@
 /**
  * @prettier
  */
-import { createDeepLinkPath, escapeDeepLinkPath } from "core/utils"
+import { Map } from "immutable"
 import type { List } from "immutable"
+import { createDeepLinkPath } from "core/utils"
 
 import type {
+  EntryKey,
   ImmutableMap,
   NavigationEntry,
   NavigationGroup,
-  OperationKey,
   System,
 } from "./types"
+
+type Specification = Pick<System, "specSelectors" | "fn" | "getConfigs">
+
+const WEBHOOKS_TAG = "webhooks"
 
 /** Mirrors how the operations list derives the id, so that both use the same layout state. */
 const getOperationId = (operation: ImmutableMap, fn: System["fn"]): string => {
@@ -24,7 +29,7 @@ const getOperationId = (operation: ImmutableMap, fn: System["fn"]): string => {
     operation.get("id")) as string
 }
 
-const createEntry = (
+const createOperationEntry = (
   tag: string,
   operation: ImmutableMap,
   fn: System["fn"]
@@ -37,8 +42,8 @@ const createEntry = (
   return {
     key: ["operations", tag, operationId],
     method,
-    path,
     label: summary || path,
+    title: `${method.toUpperCase()} ${path}`,
     isDeprecated: operation.getIn(["operation", "deprecated"]) === true,
     searchText: [tag, `${method} ${path}`, summary, operationId]
       .join("\n")
@@ -46,26 +51,93 @@ const createEntry = (
   }
 }
 
-export const createNavigationGroups = ({
+const createTagGroups = ({
   specSelectors,
   fn,
-}: Pick<System, "specSelectors" | "fn">): NavigationGroup[] => {
+}: Specification): NavigationGroup[] => {
   const validMethods = specSelectors.validOperationMethods()
 
   return specSelectors
     .taggedOperations()
     .entrySeq()
     .map(([tag, tagDetails]) => ({
-      tag,
+      id: `tag-${tag}`,
+      title: tag,
       entries: (tagDetails.get("operations") as List<ImmutableMap>)
         .filter((operation) =>
           validMethods.includes(operation.get("method") as string)
         )
-        .map((operation) => createEntry(tag, operation, fn))
+        .map((operation) => createOperationEntry(tag, operation, fn))
         .toArray(),
     }))
     .toArray()
 }
+
+/** The page shows webhooks from OpenAPI 3.1 on, and ignores them in older definitions. */
+const createWebhooksGroup = ({
+  specSelectors,
+  fn,
+}: Specification): NavigationGroup => {
+  const hasWebhooks = specSelectors.isOAS31?.() || specSelectors.isOAS32?.()
+  const webhooks = hasWebhooks
+    ? Object.values(specSelectors.selectWebhooksOperations?.() ?? {}).flat()
+    : []
+
+  return {
+    id: "webhooks",
+    title: "Webhooks",
+    entries: webhooks.map(({ operation, path, method }) =>
+      createOperationEntry(WEBHOOKS_TAG, operation.merge({ path, method }), fn)
+    ),
+  }
+}
+
+const createSchemaEntry = (
+  sectionKey: EntryKey,
+  name: string,
+  schema: unknown
+): NavigationEntry => {
+  const title = Map.isMap(schema) && (schema.get("title") as string)
+
+  return {
+    key: [...sectionKey, name],
+    label: title || name,
+    title: title ? name : undefined,
+    isDeprecated: Map.isMap(schema) && schema.get("deprecated") === true,
+    searchText: ["schema", name, title].join("\n").toLowerCase(),
+  }
+}
+
+/** A negative `defaultModelsExpandDepth` removes the schemas from the page. */
+const createSchemasGroup = ({
+  specSelectors,
+  getConfigs,
+}: Specification): NavigationGroup => {
+  const isOAS3 = specSelectors.isOAS3?.()
+  const sectionKey = isOAS3 ? ["components", "schemas"] : ["definitions"]
+  const isHidden = getConfigs().defaultModelsExpandDepth < 0
+  const schemas = isHidden ? [] : specSelectors.definitions().entrySeq()
+
+  return {
+    id: "schemas",
+    title: isOAS3 ? "Schemas" : "Models",
+    entries: [...schemas].map(([name, schema]) =>
+      createSchemaEntry(sectionKey, name, schema)
+    ),
+  }
+}
+
+const hasEntries = ({ entries }: NavigationGroup): boolean => entries.length > 0
+
+/** All that the page shows, in the same order. */
+export const createNavigationGroups = (
+  specification: Specification
+): NavigationGroup[] =>
+  [
+    ...createTagGroups(specification),
+    createWebhooksGroup(specification),
+    createSchemasGroup(specification),
+  ].filter(hasEntries)
 
 export const filterNavigationGroups = (
   groups: NavigationGroup[],
@@ -74,107 +146,41 @@ export const filterNavigationGroups = (
   const normalizedPhrase = phrase.trim().toLowerCase()
 
   return groups
-    .map(({ tag, entries }) => ({
-      tag,
-      entries: entries.filter(({ searchText }) =>
+    .map((group) => ({
+      ...group,
+      entries: group.entries.filter(({ searchText }) =>
         searchText.includes(normalizedPhrase)
       ),
     }))
-    .filter(({ entries }) => entries.length > 0)
+    .filter(hasEntries)
 }
 
-const getWebhookKeys = ({
-  specSelectors,
-  fn,
-}: Pick<System, "specSelectors" | "fn">): OperationKey[] =>
-  Object.values(specSelectors.selectWebhooksOperations?.() ?? {})
-    .flat()
-    .map(({ operation, path, method }) =>
-      getOperationId(operation.merge({ path, method }), fn)
-    )
-    .map((operationId) => ["operations", "webhooks", operationId])
+export const isOperationKey = ([type]: EntryKey): boolean =>
+  type === "operations"
 
-/** The keys of all expanded operations, webhooks included. */
+/** The keys of all expanded entries. */
 export const getOpenKeys = (
   groups: NavigationGroup[],
-  system: Pick<
-    System,
-    "specSelectors" | "layoutSelectors" | "getConfigs" | "fn"
-  >
-): OperationKey[] => {
-  const isOpenByDefault = system.getConfigs().docExpansion === "full"
-  const operationKeys = groups.flatMap(({ entries }) =>
-    entries.map(({ key }) => key)
-  )
+  {
+    layoutSelectors,
+    getConfigs,
+  }: Pick<System, "layoutSelectors" | "getConfigs">
+): EntryKey[] => {
+  const areOperationsOpen = getConfigs().docExpansion === "full"
 
-  return [...operationKeys, ...getWebhookKeys(system)].filter((key) =>
-    system.layoutSelectors.isShown(key, isOpenByDefault)
-  )
+  return groups
+    .flatMap(({ entries }) => entries.map(({ key }) => key))
+    .filter((key) =>
+      layoutSelectors.isShown(key, isOperationKey(key) && areOperationsOpen)
+    )
 }
 
-/** Without deep linking the hash leads nowhere, so there is no link to offer. */
+/** Only operations have a deep link, and only when the option is on. */
 export const getEntryHref = (
-  [, tag, operationId]: OperationKey,
+  key: EntryKey,
   { deepLinking }: { deepLinking?: boolean }
-): string | undefined =>
-  deepLinking
-    ? `#/${createDeepLinkPath(tag)}/${createDeepLinkPath(operationId)}`
-    : undefined
-
-const findOperationElement = (root: Element, key: OperationKey) =>
-  root.querySelector(`#${key.map(escapeDeepLinkPath).join("-")}`)
-
-const MAX_FRAMES_UNTIL_RENDERED = 60
-
-/** Keyboard and screen reader users continue inside the operation instead of the navigation. */
-const focusOperation = (
-  root: Element,
-  key: OperationKey,
-  framesLeft = MAX_FRAMES_UNTIL_RENDERED
-): void => {
-  const element = findOperationElement(root, key)
-  if (element) {
-    element
-      .querySelector<HTMLElement>(".opblock-summary-control")
-      ?.focus({ preventScroll: true })
-  } else if (framesLeft > 0) {
-    requestAnimationFrame(() => focusOperation(root, key, framesLeft - 1))
-  }
-}
-
-/** Large definitions only render the visible operations, so the target may not exist yet. */
-const scrollToOperation = (
-  root: Element,
-  key: OperationKey,
-  layoutActions: System["layoutActions"]
-): void => {
-  const element = findOperationElement(root, key)
-  if (element) element.scrollIntoView({ block: "start" })
-  else layoutActions.scrollToVirtualizedOperation?.(key)
-  focusOperation(root, key)
-}
-
-export const openOperation = (
-  root: Element,
-  key: OperationKey,
-  layoutActions: System["layoutActions"]
-): void => {
-  const [, tag] = key
-  layoutActions.show(["operations-tag", tag], true)
-  layoutActions.show(key, true)
-  requestAnimationFrame(() => scrollToOperation(root, key, layoutActions))
-}
-
-/** Operations above the reader get shorter, which would otherwise move the current one out of sight. */
-export const keepCurrentOperationInView = (
-  root: Element,
-  changeLayout: () => void
-): void => {
-  const currentOperation = [...root.querySelectorAll(".opblock")].find(
-    (element) => element.getBoundingClientRect().bottom > 0
-  )
-  changeLayout()
-  requestAnimationFrame(() =>
-    currentOperation?.scrollIntoView({ block: "nearest" })
-  )
+): string | undefined => {
+  if (!deepLinking || !isOperationKey(key)) return undefined
+  const [, tag, operationId] = key
+  return `#/${createDeepLinkPath(tag)}/${createDeepLinkPath(operationId)}`
 }

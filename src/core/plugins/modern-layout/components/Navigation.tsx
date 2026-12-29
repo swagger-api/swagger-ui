@@ -4,7 +4,7 @@
 import React, { memo, useCallback } from "react"
 
 import { getEntryHref } from "../navigation"
-import type { NavigationEntry, NavigationGroup, OperationKey } from "../types"
+import type { NavigationEntry, NavigationGroup, EntryKey } from "../types"
 
 const SHORT_METHODS: Record<string, string> = { delete: "DEL", options: "OPT" }
 
@@ -16,7 +16,7 @@ const isPlainClick = (event: React.MouseEvent) =>
   !event.altKey
 
 interface OpenHandler {
-  onOpen: (key: OperationKey) => void
+  onOpen: (key: EntryKey) => void
   deepLinking?: boolean
 }
 
@@ -27,7 +27,7 @@ interface EntryProps extends OpenHandler {
 }
 
 const Entry = ({ entry, isOpen, onOpen, deepLinking }: EntryProps) => {
-  const { key, method, path, label, isDeprecated } = entry
+  const { key, method, label, title, isDeprecated } = entry
   const href = getEntryHref(key, { deepLinking })
   const Element = href ? "a" : "button"
   const className = [
@@ -52,14 +52,16 @@ const Entry = ({ entry, isOpen, onOpen, deepLinking }: EntryProps) => {
       <Element
         {...(href ? { href } : { type: "button" as const })}
         className={className}
-        title={`${method.toUpperCase()} ${path}`}
+        title={title}
         onClick={openInPage}
       >
-        <span
-          className={`modern-entry__method modern-method--${method.toLowerCase()}`}
-        >
-          {SHORT_METHODS[method] ?? method.toUpperCase()}
-        </span>
+        {method && (
+          <span
+            className={`modern-entry__method modern-method--${method.toLowerCase()}`}
+          >
+            {SHORT_METHODS[method] ?? method.toUpperCase()}
+          </span>
+        )}
         <span className="modern-entry__label">{label}</span>
         {isOpen && <span className="modern-visually-hidden"> (open)</span>}
       </Element>
@@ -79,13 +81,13 @@ const Navigation = ({
   deepLinking,
 }: NavigationProps) => (
   <>
-    {groups.map(({ tag, entries }) => (
-      <div key={tag} className="modern-group">
-        <p className="modern-group__title">{tag}</p>
-        <ul aria-label={tag}>
+    {groups.map(({ id, title, entries }) => (
+      <div key={id} className="modern-group">
+        <p className="modern-group__title">{title}</p>
+        <ul aria-label={title}>
           {entries.map((entry) => (
             <Entry
-              key={`${entry.method} ${entry.path}`}
+              key={`${entry.title} ${entry.key.join()}`}
               entry={entry}
               isOpen={openKeys.includes(entry.key.join("\n"))}
               onOpen={onOpen}

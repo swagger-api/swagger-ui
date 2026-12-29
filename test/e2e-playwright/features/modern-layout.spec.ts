@@ -14,11 +14,11 @@ const openLayout = async (page: Page, query = ""): Promise<void> => {
 }
 
 const search = (page: Page) =>
-  page.getByRole("searchbox", { name: "Search operations" })
+  page.getByRole("searchbox", { name: "Search operations and schemas" })
 
 const entry = (page: Page, name: string) =>
   page
-    .getByRole("navigation", { name: "Operations" })
+    .getByRole("navigation", { name: "API contents" })
     .getByRole("link", { name })
 
 const collapseAll = (page: Page) =>
@@ -40,8 +40,10 @@ test.describe("ModernLayout: navigation", () => {
     await expect(page.locator(".modern-group__title")).toHaveText([
       "Items",
       "Orders",
+      "Webhooks",
+      "Schemas",
     ])
-    await expect(page.locator(".modern-entry")).toHaveCount(5)
+    await expect(page.locator(".modern-entry")).toHaveCount(8)
     await expect(entry(page, "Place an order")).toHaveAttribute(
       "href",
       "#/Orders/placeOrder"
@@ -135,12 +137,195 @@ test.describe("ModernLayout: navigation", () => {
   }) => {
     await openLayout(page)
     await search(page).fill("nothing")
-    await expect(page.getByText("No operations match “nothing”.")).toBeVisible()
+    await expect(page.getByText("Nothing matches “nothing”.")).toBeVisible()
 
     await page.getByRole("button", { name: "Clear search" }).click()
 
     await expect(search(page)).toBeFocused()
-    await expect(page.locator(".modern-entry")).toHaveCount(5)
+    await expect(page.locator(".modern-entry")).toHaveCount(8)
+  })
+})
+
+const schemaEntry = (page: Page, name: string) =>
+  page
+    .getByRole("navigation", { name: "API contents" })
+    .getByRole("button", { name, exact: true })
+
+const createLargeDocument = (openapi: string) => {
+  const names = Array.from({ length: 200 }, (_, index) => `Thing${index}`)
+  return {
+    openapi,
+    info: { title: "Large", version: "1" },
+    paths: Object.fromEntries(
+      names.map((name) => [
+        `/${name}`,
+        {
+          get: { tags: ["Things"], responses: { 200: { description: "OK" } } },
+        },
+      ])
+    ),
+    components: {
+      schemas: Object.fromEntries(
+        names.map((name) => [
+          name,
+          { type: "object", properties: { id: { type: "integer" } } },
+        ])
+      ),
+    },
+  }
+}
+
+test.describe("ModernLayout: webhooks and schemas", () => {
+  test("opens a webhook and links to it", async ({ page }) => {
+    await openLayout(page)
+    await expect(entry(page, "orderShipped")).toHaveAttribute(
+      "href",
+      "#/webhooks/orderShipped"
+    )
+    await entry(page, "orderShipped").click()
+
+    const webhook = page.locator("#operations-webhooks-orderShipped")
+    await expect(webhook.locator(".opblock-body")).toBeVisible()
+    await expect(webhook).toBeInViewport()
+    await expect(webhook.locator(".opblock-summary-control")).toBeFocused()
+  })
+
+  for (const [renderer, url, name, property] of [
+    ["OpenAPI 3.1", DOCUMENT, "Order", "item"],
+    ["Swagger 2.0", "/documents/petstore.swagger.yaml", "Category", "name"],
+    [
+      "the unified view",
+      `${DOCUMENT}&unifiedJSONSchemaEnabled=true`,
+      "Order",
+      "item",
+    ],
+  ]) {
+    test(`opens a schema of ${renderer} in the collapsed section`, async ({
+      page,
+    }) => {
+      await page.goto(`${PAGE}?url=${url}&defaultModelsExpandDepth=1`)
+      const section = page.locator(
+        "section.models, [data-json-schema-unified-models]"
+      )
+      await section.locator("h4 button").first().click()
+
+      await schemaEntry(page, name).click()
+
+      const schema = section.locator(`[data-layout-key$="/${name}"]`).first()
+      await expect(schema).toBeInViewport()
+      await expect(schema.getByText(property, { exact: true })).toBeVisible()
+      await expect(schema.locator(":focus")).toHaveCount(1)
+      await expect(schemaEntry(page, `${name} (open)`)).toHaveCount(1)
+
+      await schemaEntry(page, `${name} (open)`).click()
+      await expect(schema.getByText(property, { exact: true })).toBeVisible()
+    })
+  }
+
+  for (const openapi of ["3.0.3", "3.1.0"]) {
+    test(`reaches a schema that is not rendered yet in ${openapi}`, async ({
+      page,
+    }) => {
+      await page.route(/^[^?]+\/large\.json$/, (route) =>
+        route.fulfill({ json: createLargeDocument(openapi) })
+      )
+      await page.goto(`${PAGE}?url=/large.json`)
+
+      await schemaEntry(page, "Thing180").click()
+
+      const schema = page
+        .locator('[data-layout-key="components/schemas/Thing180"]')
+        .first()
+      await expect(schema).toBeInViewport()
+      await expect(schema.getByText("id", { exact: true })).toBeVisible()
+    })
+  }
+
+  test("finds schemas, and leaves them out when the page does", async ({
+    page,
+  }) => {
+    await openLayout(page)
+    await search(page).fill("schema")
+    await expect(page.locator(".modern-entry__label")).toHaveText([
+      "Item",
+      "Order",
+    ])
+
+    await openLayout(page, "&defaultModelsExpandDepth=-1")
+    await expect(page.locator(".modern-group__title")).toHaveText([
+      "Items",
+      "Orders",
+      "Webhooks",
+    ])
+  })
+})
+
+test.describe("ModernLayout: several definitions", () => {
+  const CONFIG = `${PAGE}?configUrl=/configs/urls.yaml`
+  const picker = (page: Page) =>
+    page.getByRole("combobox", { name: "API definition" })
+  const title = (page: Page) => page.locator("h1.title")
+
+  test("loads the first one and changes to another", async ({ page }) => {
+    await page.goto(CONFIG)
+    await expect(title(page)).toContainText("One")
+
+    await picker(page).focus()
+    await picker(page).selectOption("Two")
+
+    await expect(title(page)).toContainText("Two")
+    await expect(page.locator(".modern-sidebar__header strong")).toHaveText(
+      "Two"
+    )
+    await expect(page).toHaveURL(/urls\.primaryName=Two/)
+    await expect(picker(page)).toBeFocused()
+
+    await page.reload()
+    await expect(title(page)).toContainText("Two")
+  })
+
+  test("respects `urls.primaryName`", async ({ page }) => {
+    await page.goto(`${PAGE}?configUrl=/configs/urls-primary-name.yaml`)
+    await expect(title(page)).toContainText("Two")
+    await expect(picker(page).locator(":checked")).toHaveText("Two")
+  })
+
+  test("stays usable when a definition can't be loaded", async ({ page }) => {
+    await page.route("**/urls/1.yaml", (route) =>
+      route.fulfill({ status: 500 })
+    )
+    await page.goto(CONFIG)
+    await expect(page.getByText("Failed to load API definition.")).toBeVisible()
+    await expect(search(page)).toHaveCount(0)
+
+    await picker(page).selectOption("Two")
+
+    await expect(title(page)).toContainText("Two")
+    await expect(search(page)).toBeVisible()
+  })
+
+  test("does not keep the credentials of another definition", async ({
+    page,
+  }) => {
+    await page.goto(CONFIG)
+    await expect(title(page)).toContainText("One")
+    const countAuthorized = () =>
+      page.evaluate(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped app global
+        () => (window as any).ui.authSelectors.authorized()?.size ?? 0
+      )
+    await page.evaluate(() =>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped app global
+      (window as any).ui.authActions.restoreAuthorization({
+        authorized: { key: { value: "secret" } },
+      })
+    )
+    expect(await countAuthorized()).toBe(1)
+
+    await picker(page).selectOption("Two")
+
+    await expect(title(page)).toContainText("Two")
+    expect(await countAuthorized()).toBe(0)
   })
 })
 
@@ -229,7 +414,7 @@ test.describe("ModernLayout: small screens", () => {
     page,
   }) => {
     await openLayout(page)
-    const menuButton = page.getByRole("button", { name: "Operations" })
+    const menuButton = page.getByRole("button", { name: "Menu" })
     await expect(search(page)).toBeHidden()
 
     await menuButton.click()
@@ -253,7 +438,7 @@ test.describe("ModernLayout: small screens", () => {
 
     await page.keyboard.press("Escape")
 
-    const menuButton = page.getByRole("button", { name: "Operations" })
+    const menuButton = page.getByRole("button", { name: "Menu" })
     await expect(menuButton).toBeFocused()
     await expect(menuButton).toHaveAttribute("aria-expanded", "false")
   })

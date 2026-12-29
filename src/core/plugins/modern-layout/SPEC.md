@@ -17,7 +17,7 @@ Provides the layout `ModernLayout`: a sidebar with search, navigation, server an
 next to the page that `BaseLayout` renders, and a restyled page. It is shown only when the
 existing option `layout` is `"ModernLayout"`. With any other layout, nothing changes.
 
-Not in scope: the top bar with the URL picker (`urls`) and the online validator badge. Both belong
+Not in scope: the top bar with its field for any URL and the online validator badge. Both belong
 to [standalone](../../../standalone/SPEC.md), which `ModernLayout` neither needs nor includes.
 
 ## Gating
@@ -39,14 +39,29 @@ to [standalone](../../../standalone/SPEC.md), which `ModernLayout` neither needs
 
 ## Sidebar
 
-- Navigation entries use the same keys as `OperationContainer`
-  (`["operations", tag, operationId]`), so both show the same expanded state.
-- Entries are links to the deep link when `deepLinking` is on, otherwise buttons. A plain click
-  stays in the page: it expands the tag and the operation, scrolls there, and moves the focus.
-- The search covers tag, method and path, summary, and operation id. It filters the navigation,
+- The navigation lists what the page shows, in the same order: operations by tag, webhooks (3.1 and
+  later), and schemas (unless `defaultModelsExpandDepth` is negative).
+- Entries use the same layout keys as the page (`["operations", tag, operationId]`, with the tag
+  `webhooks` for webhooks, or the path of the schema), so both show the same expanded state.
+- Operations and webhooks are links to the deep link when `deepLinking` is on. Everything else is a
+  button, because schemas have no deep link. A plain click stays in the page: it expands the entry
+  and what contains it, scrolls there, and moves the focus.
+- The renderers of schemas have neither a common id nor do all of them follow the layout state.
+  All report their elements through `layoutActions.readyToScroll`, though, so the plugin wraps that
+  action, marks the element with `data-layout-key`, and uses its toggle to expand it.
+- The search covers tag, method and path, summary, operation id, and schema name. It filters the navigation,
   not the page; the option `filter` still does that, and the navigation follows it.
-- "Collapse all" appears from two expanded operations on, and includes webhooks. There is
+- "Collapse all" appears from two expanded operations on, and includes webhooks but not schemas. There is
   deliberately no "expand all": rendering every operation of a large definition is slow.
+
+## Several definitions (`urls`)
+
+- The core doesn't load anything when `urls` is set, so `ModernDefinitions` does it, with the rules
+  of the top bar: `urls.primaryName` from the address, then from the configuration, then the first
+  one. The choice is kept in the address, and the authorization is dropped unless
+  `persistAuthorization` is on.
+- The sidebar then exists without a definition as well. Otherwise a definition that fails to load
+  would leave no way to choose another one.
 
 ## Styles
 

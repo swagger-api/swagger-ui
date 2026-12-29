@@ -6,7 +6,7 @@ By default, Swagger UI uses `BaseLayout`, which is built into the application. Y
 
 ### ModernLayout
 
-`ModernLayout` is built in as well. It adds a sidebar with a search (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd>) and a navigation through all operations, keeps the server and the authorization visible, and follows the light or dark theme of the operating system:
+`ModernLayout` is built in as well. It adds a sidebar with a search (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd>) and a navigation through all operations, webhooks and schemas, keeps the server and the authorization visible, and follows the light or dark theme of the operating system:
 
 ```js
 SwaggerUI({
@@ -16,7 +16,7 @@ SwaggerUI({
 })
 ```
 
-It is meant for a page of its own, and doesn't include the top bar of `StandaloneLayout`. The option `urls` therefore has no effect with it.
+It is meant for a page of its own, and doesn't include the top bar of `StandaloneLayout`. With the option `urls`, the sidebar offers a choice between the definitions.
 
 ### Creating your own layout
 

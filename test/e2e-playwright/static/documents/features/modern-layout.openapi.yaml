@@ -14,6 +14,18 @@ servers:
           - eu
           - us
 components:
+  schemas:
+    Item:
+      type: object
+      properties:
+        name:
+          type: string
+    Order:
+      type: object
+      deprecated: true
+      properties:
+        item:
+          $ref: "#/components/schemas/Item"
   securitySchemes:
     accessToken:
       type: http

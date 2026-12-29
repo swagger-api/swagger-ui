@@ -11,10 +11,10 @@ import {
   createNavigationGroups,
   filterNavigationGroups,
   getOpenKeys,
-  keepCurrentOperationInView,
-  openOperation,
+  isOperationKey,
 } from "../navigation"
-import type { NavigationGroup, OperationKey, System } from "../types"
+import { keepCurrentOperationInView, openEntry } from "../page"
+import type { NavigationGroup, EntryKey, System } from "../types"
 
 const MIN_OPEN_TO_COLLAPSE = 2
 const ARROW_KEY_STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 }
@@ -75,7 +75,7 @@ const MenuButton = ({ buttonRef, isOpen, onToggle }: MenuButtonProps) => (
     onClick={onToggle}
   >
     <Icon name={isOpen ? "close" : "menu"} />
-    Operations
+    Menu
   </button>
 )
 
@@ -87,8 +87,8 @@ const NoMatches = ({
   onClear: () => void
 }) => (
   <div className="modern-sidebar__empty">
-    <p>No operations match “{phrase.trim()}”.</p>
-    <p>Try a path, a method or an operation ID.</p>
+    <p>Nothing matches “{phrase.trim()}”.</p>
+    <p>Try a path, a method, an operation ID or a schema.</p>
     <button type="button" className="modern-button" onClick={onClear}>
       Clear search
     </button>
@@ -109,39 +109,53 @@ const MatchAnnouncement = ({
 
   return (
     <div role="status" className="modern-visually-hidden">
-      {phrase.trim() ? `${matchCount} matching operations` : ""}
+      {phrase.trim() ? `${matchCount} matches` : ""}
     </div>
   )
 }
 
-const ModernSidebar = (props: System) => {
-  const { specSelectors, layoutSelectors, layoutActions, getComponent } = props
+export interface ModernSidebarProps extends System {
+  /** `false` while there is nothing to navigate, for example after a failed download. */
+  hasDefinition: boolean
+}
+
+const ModernSidebar = (props: ModernSidebarProps) => {
+  const {
+    getComponent,
+    hasDefinition,
+    layoutActions,
+    layoutSelectors,
+    specSelectors,
+  } = props
   const [phrase, setPhrase] = useState("")
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const navigationRef = useRef<HTMLElement>(null)
   const ModernConnection = getComponent("ModernConnection", true)
+  const ModernDefinitions = getComponent("ModernDefinitions", true)
 
   const specification = specSelectors.specJson()
   const filter = layoutSelectors.currentFilter()
+  const webhooks = specSelectors.selectWebhooksOperations?.()
   const groups = useMemo(
     () => createNavigationGroups(props),
-    [specification, filter]
+    [specification, filter, webhooks]
   )
   const visibleGroups = useMemo(
     () => filterNavigationGroups(groups, phrase),
     [groups, phrase]
   )
   const openKeys = getOpenKeys(groups, props)
+  const openOperationKeys = openKeys.filter(isOperationKey)
 
   const getRoot = () => navigationRef.current!.closest(".modern-layout")!
   const openMenu = useCallback(() => setIsMenuOpen(true), [])
   const toggleMenu = useCallback(() => setIsMenuOpen((isOpen) => !isOpen), [])
   const open = useCallback(
-    (key: OperationKey) => {
+    (key: EntryKey) => {
       setIsMenuOpen(false)
-      openOperation(getRoot(), key, layoutActions)
+      openEntry(getRoot(), key, layoutActions)
     },
     [layoutActions]
   )
@@ -159,9 +173,9 @@ const ModernSidebar = (props: System) => {
     nextFocus.current!.focus({ preventScroll: true })
     setIsMenuOpen(false)
     keepCurrentOperationInView(getRoot(), () =>
-      openKeys.forEach((key) => layoutActions.show(key, false))
+      openOperationKeys.forEach((key) => layoutActions.show(key, false))
     )
-  }, [openKeys, layoutActions])
+  }, [openOperationKeys, layoutActions])
   const closeMenuOnEscape = useCallback(
     (event: React.KeyboardEvent) => {
       if (event.key !== "Escape" || !isMenuOpen || phrase) return
@@ -178,7 +192,8 @@ const ModernSidebar = (props: System) => {
     >
       <header className="modern-sidebar__header">
         <strong>
-          {(specSelectors.info().get("title") as string) || "API"}
+          {(hasDefinition && (specSelectors.info().get("title") as string)) ||
+            "API"}
         </strong>
         <MenuButton
           buttonRef={menuButtonRef}
@@ -191,33 +206,38 @@ const ModernSidebar = (props: System) => {
         className="modern-sidebar__content"
         onKeyDown={moveFocusWithArrowKeys}
       >
-        <div className="modern-sidebar__tools">
-          <Search
-            inputRef={inputRef}
-            phrase={phrase}
-            onChange={setPhrase}
-            onSubmit={openFirstMatch}
-            onActivate={openMenu}
-          />
-          <CollapseAllButton
-            openCount={openKeys.length}
-            onCollapse={collapseAll}
-          />
-        </div>
-        <MatchAnnouncement phrase={phrase} groups={visibleGroups} />
-        <nav ref={navigationRef} tabIndex={-1} aria-label="Operations">
-          {visibleGroups.length === 0 && phrase ? (
-            <NoMatches phrase={phrase} onClear={clearSearch} />
-          ) : (
-            <Navigation
-              groups={visibleGroups}
-              openKeys={openKeys.map((key) => key.join("\n"))}
-              onOpen={open}
-              deepLinking={props.getConfigs().deepLinking}
-            />
-          )}
-        </nav>
-        <ModernConnection />
+        <ModernDefinitions />
+        {hasDefinition && (
+          <>
+            <div className="modern-sidebar__tools">
+              <Search
+                inputRef={inputRef}
+                phrase={phrase}
+                onChange={setPhrase}
+                onSubmit={openFirstMatch}
+                onActivate={openMenu}
+              />
+              <CollapseAllButton
+                openCount={openOperationKeys.length}
+                onCollapse={collapseAll}
+              />
+            </div>
+            <MatchAnnouncement phrase={phrase} groups={visibleGroups} />
+            <nav ref={navigationRef} tabIndex={-1} aria-label="API contents">
+              {visibleGroups.length === 0 && phrase ? (
+                <NoMatches phrase={phrase} onClear={clearSearch} />
+              ) : (
+                <Navigation
+                  groups={visibleGroups}
+                  openKeys={openKeys.map((key) => key.join("\n"))}
+                  onOpen={open}
+                  deepLinking={props.getConfigs().deepLinking}
+                />
+              )}
+            </nav>
+            <ModernConnection />
+          </>
+        )}
       </div>
     </aside>
   )

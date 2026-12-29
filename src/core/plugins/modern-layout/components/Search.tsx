@@ -74,8 +74,8 @@ const Search = ({
         ref={inputRef}
         type="search"
         className="modern-search__input"
-        aria-label="Search operations"
-        placeholder="Search operations"
+        aria-label="Search operations and schemas"
+        placeholder="Search"
         value={phrase}
         onChange={handleChange}
       />
