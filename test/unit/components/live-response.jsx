@@ -1,6 +1,7 @@
 import React from "react"
 import { fromJSOrdered } from "core/utils"
 import { shallow } from "enzyme"
+import { CopyToClipboard } from "react-copy-to-clipboard"
 import Curl from "core/components/curl"
 import LiveResponse from "core/components/live-response"
 import ResponseBody from "core/components/response-body"
@@ -97,5 +98,58 @@ describe("<LiveResponse/>", function(){
       expect(responseHeaders.html())
         .toEqual("<div><h5>Response headers</h5><pre class=\"microlight\"><span class=\"headerline\"> content-type: application/xml </span></pre></div>")
     })
+  })
+
+  it("renders a copy button with full request and response context and updates label on copy", function() {
+    jest.useFakeTimers()
+
+    const req = fromJSOrdered({
+      method: "POST",
+      url: "http://petstore.swagger.io/v2/pet",
+      headers: {
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ id: 1, name: "doggie" })
+    })
+
+    const response = fromJSOrdered({
+      status: 200,
+      headers: {
+        "content-type": "application/json"
+      },
+      text: JSON.stringify({ id: 1, status: "available" }),
+      duration: 25
+    })
+
+    const props = {
+      response,
+      specSelectors: {
+        mutatedRequestFor: () => req,
+        requestFor: () => req,
+      },
+      path: "/pet",
+      method: "post",
+      getComponent: (c) => ({ curl: Curl, responseBody: ResponseBody }[c]),
+      displayRequestDuration: true,
+      getConfigs: () => ({ showMutatedRequest: false }),
+    }
+
+    const wrapper = shallow(<LiveResponse {...props} />)
+
+    const copyBtnWrapper = wrapper.find(CopyToClipboard)
+    expect(copyBtnWrapper.length).toEqual(1)
+    expect(copyBtnWrapper.prop("text")).toContain("http://petstore.swagger.io/v2/pet")
+    expect(copyBtnWrapper.prop("text")).toContain('"name": "doggie"')
+    expect(copyBtnWrapper.prop("text")).toContain('"status": "available"')
+    expect(wrapper.find("button.copy-api-context span").text()).toEqual("Copy Context")
+
+    copyBtnWrapper.prop("onCopy")()
+    expect(wrapper.find("button.copy-api-context span").text()).toEqual("Copied")
+
+    jest.advanceTimersByTime(2000)
+    expect(wrapper.find("button.copy-api-context span").text()).toEqual("Copy Context")
+
+    wrapper.unmount()
+    jest.useRealTimers()
   })
 })
