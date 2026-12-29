@@ -103,16 +103,11 @@ class Auths extends React.Component {
                 <Button
                   className="btn modal-btn auth"
                   onClick={this.logoutClick}
-                  aria-label="Remove authorization"
                 >
                   Logout
                 </Button>
               ) : (
-                <Button
-                  type="submit"
-                  className="btn modal-btn auth authorize"
-                  aria-label="Apply credentials"
-                >
+                <Button type="submit" className="btn modal-btn auth authorize">
                   Authorize
                 </Button>
               )}
