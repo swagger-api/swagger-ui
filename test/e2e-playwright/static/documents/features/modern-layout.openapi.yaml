@@ -1,0 +1,74 @@
+openapi: 3.1.0
+info:
+  title: Workshop Store
+  version: 1.0.0
+servers:
+  - url: http://localhost:3204
+    description: Mock
+  - url: https://{region}.example.com
+    description: Production
+    variables:
+      region:
+        default: eu
+        enum:
+          - eu
+          - us
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+paths:
+  /items:
+    get:
+      tags: [Items]
+      summary: Search items
+      operationId: searchItems
+      responses:
+        "200":
+          description: OK
+    post:
+      tags: [Items]
+      summary: Create an item
+      operationId: createItem
+      security:
+        - accessToken: []
+      responses:
+        "201":
+          description: Created
+  /items/{id}:
+    get:
+      tags: [Items]
+      summary: Get an item
+      operationId: getItem
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+  /orders:
+    post:
+      tags: [Orders]
+      summary: Place an order
+      operationId: placeOrder
+      responses:
+        "201":
+          description: Created
+    get:
+      tags: [Orders]
+      operationId: listOrders
+      deprecated: true
+      responses:
+        "200":
+          description: OK
+webhooks:
+  orderShipped:
+    post:
+      operationId: orderShipped
+      responses:
+        "200":
+          description: OK

@@ -63,7 +63,7 @@ Remote URL to an OpenAPI document that Swagger UI will fetch, parse, and display
 
 #### `layout`: PropTypes.string
 
-The name of a component available via the plugin system to use as the top-level layout for Swagger UI. The default value is `BaseLayout`.
+The name of a component available via the plugin system to use as the top-level layout for Swagger UI. The default value is `BaseLayout`. `ModernLayout` is built in as well.
 
 ⚠️ This prop is currently only applied once, on mount. Changes to this prop's value will not be propagated to the underlying Swagger UI instance. A future version of this module will remove this limitation, and the change will not be considered a breaking change.
 

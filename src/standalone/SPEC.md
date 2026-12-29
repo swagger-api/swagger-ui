@@ -31,7 +31,8 @@ The preset contains:
 
 ## Contracts
 
-- **Dark mode is driven only from here.** The toggle sets `html.dark-mode` from
+- **Dark mode is driven from here**, and by the opt-in
+  [modern-layout](../core/plugins/modern-layout/SPEC.md). The toggle sets `html.dark-mode` from
   `prefers-color-scheme` or a click. The dark-mode styles ship in the core CSS
-  (`src/style/_dark-mode.scss`, outside the `.swagger-ui` scope), so embedders who don't use
-  this preset get dark mode only if they set that class themselves.
+  (`src/style/_dark-mode.scss`, outside the `.swagger-ui` scope), so embedders who use
+  neither get dark mode only if they set that class themselves.

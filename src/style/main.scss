@@ -4,7 +4,7 @@
 .swagger-ui {
   container-name: swagger-ui;
   container-type: inline-size;
-  
+
   @include type.text_body();
   @include meta.load-css("~tachyons-sass/tachyons.scss");
   @include meta.load-css("mixins");
@@ -29,3 +29,4 @@
 
 // Themes must live outside of the '.swagger-ui' class to target HTML parent.
 @include meta.load-css("dark-mode");
+@include meta.load-css("modern-layout");

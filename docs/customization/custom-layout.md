@@ -4,7 +4,21 @@
 
 By default, Swagger UI uses `BaseLayout`, which is built into the application. You can specify a different layout to be used by passing the layout's name as the `layout` parameter to Swagger UI. Be sure to provide your custom layout as a component to Swagger UI.
 
-<br>
+### ModernLayout
+
+`ModernLayout` is built in as well. It adds a sidebar with a search (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd>) and a navigation through all operations, keeps the server and the authorization visible, and follows the light or dark theme of the operating system:
+
+```js
+SwaggerUI({
+  url: "https://petstore.swagger.io/v2/swagger.json",
+  dom_id: "#swagger-ui",
+  layout: "ModernLayout"
+})
+```
+
+It is meant for a page of its own, and doesn't include the top bar of `StandaloneLayout`. The option `urls` therefore has no effect with it.
+
+### Creating your own layout
 
 For example, if you wanted to create a custom layout that only displayed operations, you could define an `OperationsLayout`:
 
