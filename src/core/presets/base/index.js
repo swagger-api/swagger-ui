@@ -10,6 +10,7 @@ import FilterPlugin from "core/plugins/filter"
 import IconsPlugin from "core/plugins/icons"
 import LayoutPlugin from "core/plugins/layout"
 import LogsPlugin from "core/plugins/logs"
+import ModernLayoutPlugin from "core/plugins/modern-layout"
 import OnCompletePlugin from "core/plugins/on-complete"
 import RequestSnippetsPlugin from "core/plugins/request-snippets"
 import JSONSchema5Plugin from "core/plugins/json-schema-5"
@@ -51,6 +52,7 @@ const BasePreset = () => [
   RequestSnippetsPlugin,
   SyntaxHighlightingPlugin,
   VersionsPlugin,
+  ModernLayoutPlugin,
   SafeRenderPlugin(),
 ]
 

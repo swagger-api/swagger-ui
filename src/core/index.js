@@ -20,6 +20,7 @@ import JSONSchemaDocumentPlugin from "./plugins/json-schema-document"
 import JSONSchemaUnifiedPlugin from "./plugins/json-schema-unified"
 import LayoutPlugin from "./plugins/layout"
 import LogsPlugin from "./plugins/logs"
+import ModernLayoutPlugin from "./plugins/modern-layout"
 import OpenAPI30Plugin from "./plugins/oas3"
 import OpenAPI31Plugin from "./plugins/oas3"
 import OnCompletePlugin from "./plugins/on-complete"
@@ -162,6 +163,7 @@ SwaggerUI.plugins = {
   JSONSchemaUnified: JSONSchemaUnifiedPlugin,
   Layout: LayoutPlugin,
   Logs: LogsPlugin,
+  ModernLayout: ModernLayoutPlugin,
   OpenAPI30: OpenAPI30Plugin,
   OpenAPI31: OpenAPI31Plugin,
   OnComplete: OnCompletePlugin,

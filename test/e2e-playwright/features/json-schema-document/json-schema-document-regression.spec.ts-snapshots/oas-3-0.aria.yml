@@ -14,12 +14,12 @@
   - button "Try it out"
   - paragraph: No parameters
   - heading "Responses" [level=4]
-  - region:
+  - table:
     - rowgroup:
       - row "Code Description Links":
-        - cell "Code"
-        - cell "Description"
-        - cell "Links"
+        - columnheader "Code"
+        - columnheader "Description"
+        - columnheader "Links"
     - rowgroup:
       - row /\d+ The pets Media type application\/json Controls Accept header\. Example Value No links/:
         - cell /\d+/
@@ -44,14 +44,14 @@
   - text: "{"
   - table:
     - rowgroup:
-      - row "name* string":
+      - row "name* Collapsestring":
         - cell "name*"
-        - cell "string":
-          - button [expanded]
+        - cell "Collapsestring":
+          - button "Collapse" [expanded]
           - text: ""
-      - row "tag string":
+      - row "tag Collapsestring":
         - cell "tag"
-        - cell "string":
-          - button [expanded]
+        - cell "Collapsestring":
+          - button "Collapse" [expanded]
           - text: ""
   - text: "}"

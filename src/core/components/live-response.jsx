@@ -88,8 +88,8 @@ export default class LiveResponse extends React.Component {
         <table className="responses-table live-responses-table">
           <thead>
           <tr className="responses-header">
-            <td className="col_header response-col_status">Code</td>
-            <td className="col_header response-col_description">Details</td>
+            <th scope="col" className="col_header response-col_status">Code</th>
+            <th scope="col" className="col_header response-col_description">Details</th>
           </tr>
           </thead>
           <tbody>

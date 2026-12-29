@@ -17,11 +17,11 @@
   - text: Response content type
   - combobox "Response content type":
     - option "application/json" [selected]
-  - region:
+  - table:
     - rowgroup:
       - row "Code Description":
-        - cell "Code"
-        - cell "Description"
+        - columnheader "Code"
+        - columnheader "Description"
     - rowgroup:
       - row /\d+ The pets Example Value/:
         - cell /\d+/
@@ -39,14 +39,14 @@
   - text: "{"
   - table:
     - rowgroup:
-      - row "name* string":
+      - row "name* Collapsestring":
         - cell "name*"
-        - cell "string":
-          - button [expanded]
+        - cell "Collapsestring":
+          - button "Collapse" [expanded]
           - text: ""
-      - row "tag string":
+      - row "tag Collapsestring":
         - cell "tag"
-        - cell "string":
-          - button [expanded]
+        - cell "Collapsestring":
+          - button "Collapse" [expanded]
           - text: ""
   - text: "}"
