@@ -62,7 +62,15 @@ const SwaggerUI = ({
       layout,
       defaultModelsExpandDepth,
       defaultModelRendering,
-      presets: [SwaggerUIConstructor.presets.apis, ...presets],
+      // `presets` defaults to `[presets.apis]` - don't register it twice,
+      // as re-registering it drops component wrappers, e.g. the deep
+      // linking ones
+      presets: [
+        SwaggerUIConstructor.presets.apis,
+        ...presets.filter(
+          (preset) => preset !== SwaggerUIConstructor.presets.apis
+        ),
+      ],
       requestInterceptor,
       responseInterceptor,
       onComplete: () => {
