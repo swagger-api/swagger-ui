@@ -3,6 +3,7 @@ import PropTypes from "prop-types"
 import ImPropTypes from "react-immutable-proptypes"
 import { opId } from "swagger-client/es/helpers"
 import { Iterable, fromJS, Map } from "immutable"
+import { parseJSON } from "core/utils/lossless-number"
 
 export default class OperationContainer extends PureComponent {
   constructor(props, context) {
@@ -127,7 +128,7 @@ export default class OperationContainer extends PureComponent {
     const contentType = this.props.oas3Selectors.requestContentType(...pathMethod)
 
     if (contentType === "application/x-www-form-urlencoded" || contentType === "multipart/form-data") {
-      const jsonRequestBodyValue = JSON.parse(defaultRequestBodyValue)
+      const jsonRequestBodyValue = parseJSON(defaultRequestBodyValue)
       Object.entries(jsonRequestBodyValue).forEach(([key, value]) => {
         if (Array.isArray(value)) {
           jsonRequestBodyValue[key] = jsonRequestBodyValue[key].map((val) => {

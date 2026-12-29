@@ -1,4 +1,4 @@
-import YAML, { JSON_SCHEMA } from "js-yaml"
+import YAML from "js-yaml"
 import { Map as ImmutableMap } from "immutable"
 import parseUrl from "url-parse"
 import isString from "lodash/isString"
@@ -9,6 +9,8 @@ import assocPath from "lodash/fp/assocPath"
 import constant from "lodash/constant"
 
 import { paramToValue, isEmptyValue } from "core/utils"
+import { LOSSLESS_JSON_SCHEMA } from "core/utils/lossless-number"
+import { textFieldsToStrings } from "core/utils/spec-text-fields"
 
 // Actions conform to FSA (flux-standard-actions)
 // {type: string,payload: Any|Error, meta: obj, error: bool}
@@ -65,7 +67,7 @@ export const parseToJson = (str) => ({specActions, specSelectors, errActions}) =
   try {
     str = str || specStr()
     errActions.clear({ source: "parser" })
-    json = YAML.load(str, { schema: JSON_SCHEMA })
+    json = YAML.load(str, { schema: LOSSLESS_JSON_SCHEMA })
   } catch(e) {
     // TODO: push error to state
     console.error(e)
@@ -77,7 +79,7 @@ export const parseToJson = (str) => ({specActions, specSelectors, errActions}) =
     })
   }
   if(json && typeof json === "object") {
-    return specActions.updateJsonSpec(json)
+    return specActions.updateJsonSpec(textFieldsToStrings(json))
   }
   return specActions.updateJsonSpec({})
 }

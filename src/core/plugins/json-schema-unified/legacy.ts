@@ -1,6 +1,7 @@
 /**
  * @prettier
  */
+import { isNumeric } from "core/utils/lossless-number"
 import {
   difference,
   hasKeyword,
@@ -296,14 +297,14 @@ export const stringifyLegacyConstraints = (schema: Schema): Constraint[] => {
     delete normalized[keyword]
   })
 
-  if (typeof maximum === "number") {
+  if (isNumeric(maximum)) {
     if ((exclusiveMaximum as unknown) === true) {
       normalized.exclusiveMaximum = maximum
     } else {
       normalized.maximum = maximum
     }
   }
-  if (typeof minimum === "number") {
+  if (isNumeric(minimum)) {
     if ((exclusiveMinimum as unknown) === true) {
       normalized.exclusiveMinimum = minimum
     } else {

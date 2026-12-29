@@ -1,7 +1,11 @@
 /**
  * @prettier
  */
-import YAML, { JSON_SCHEMA } from "js-yaml"
+import YAML from "js-yaml"
+import {
+  LOSSLESS_DUMP_SCHEMA,
+  LOSSLESS_JSON_SCHEMA,
+} from "core/utils/lossless-number"
 
 const makeGetYamlSampleSchema =
   (getSystem) => (schema, config, contentType, exampleOverride) => {
@@ -15,11 +19,11 @@ const makeGetYamlSampleSchema =
     let yamlString
     try {
       yamlString = YAML.dump(
-        YAML.load(jsonExample),
+        YAML.load(jsonExample, { schema: LOSSLESS_JSON_SCHEMA }),
         {
           lineWidth: -1, // don't generate line folds
-        },
-        { schema: JSON_SCHEMA }
+          schema: LOSSLESS_DUMP_SCHEMA,
+        }
       )
       if (yamlString[yamlString.length - 1] === "\n") {
         yamlString = yamlString.slice(0, yamlString.length - 1)

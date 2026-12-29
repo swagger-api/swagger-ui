@@ -3,6 +3,8 @@
  */
 import { Map as ImmutableMap } from "immutable"
 
+import { isIntegerNumeric, isNumeric } from "core/utils/lossless-number"
+
 /**
  * Id of the `<main>` landmark of a rendered JSON Schema document, the target
  * of the skip link that replaces "Skip to operations".
@@ -602,8 +604,8 @@ export const makeGetType = (fnAccessor: () => InstanceFn) => {
           return "null"
         } else if (typeof schema.const === "boolean") {
           return "boolean"
-        } else if (typeof schema.const === "number") {
-          return Number.isInteger(schema.const) ? "integer" : "number"
+        } else if (isNumeric(schema.const)) {
+          return isIntegerNumeric(schema.const) ? "integer" : "number"
         } else if (typeof schema.const === "string") {
           return "string"
         } else if (Array.isArray(schema.const)) {
