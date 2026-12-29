@@ -73,18 +73,6 @@ export default class LiveResponse extends React.Component {
 
     return (
       <div>
-        { curlRequest && requestSnippetsEnabled 
-          ? <RequestSnippets request={ curlRequest }/>
-          : <Curl request={ curlRequest } />
-        }
-        { url && <div>
-            <div className="request-url">
-              <h4>Request URL</h4>
-              <pre className="microlight">{url}</pre>
-            </div>
-          </div>
-        }
-        <h4>Server response</h4>
         <table className="responses-table live-responses-table">
           <thead>
           <tr className="responses-header">
@@ -127,6 +115,17 @@ export default class LiveResponse extends React.Component {
             </tr>
           </tbody>
         </table>
+        { curlRequest && requestSnippetsEnabled 
+          ? <RequestSnippets request={ curlRequest }/>
+          : <Curl request={ curlRequest } />
+        }
+        { url && <div>
+            <div className="request-url">
+              <h4>Request URL</h4>
+              <pre className="microlight">{url}</pre>
+            </div>
+          </div>
+        }
       </div>
     )
   }
